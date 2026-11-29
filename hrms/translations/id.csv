@@ -891,3 +891,5 @@ The overtime schedule has not ended yet. Confirm it after {0}.,Jadwal lembur bel
 Check the start and end time: the end time must be after the start time.,Periksa jam mulai dan jam selesai: jam selesai harus setelah jam mulai.,
 End time cannot be in the future.,Jam selesai tidak boleh melewati waktu sekarang.,
 The employee has not ended the overtime. Enter the end time.,Karyawan belum menekan Selesai Lembur. Isi jam selesai.,
+Exclude from Auto Checkout,Tanpa Auto Checkout,
+Do not create an automatic check-out when this employee forgets to check out (X-PEOPLE),Jangan buat check-out otomatis saat karyawan ini lupa check-out (X-PEOPLE),

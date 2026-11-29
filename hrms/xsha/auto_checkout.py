@@ -13,6 +13,8 @@ Aturan:
   (custom_foto_selfie, wajib) dilewati karena tidak ada foto
 - check-out asli yang masuk belakangan lewat mode offline menggantikan log otomatis ini
   (hrms.xsha.offline._perbaiki memanggil hapus_auto_checkout)
+- karyawan yang dicentang "Exclude from Auto Checkout" (Employee.custom_tanpa_auto_checkout)
+  dilewati; lupa check-out mereka ditangani HR (patch xsha.add_skip_auto_checkout_field)
 
 Pemicunya sama dengan saat auto attendance memproses shift itu (jam pulang + jendela), jadi
 keduanya bisa jalan berbarengan. Kalau Attendance otomatis (Absent) sudah terlanjur dibuat,
@@ -55,7 +57,11 @@ def jalankan():
 		distinct=True,
 	)
 
+	dikecualikan = _karyawan_dikecualikan()
+
 	for row in kandidat:
+		if row.employee in dikecualikan:
+			continue
 		try:
 			nama = checkout_otomatis(row.employee, row.shift, row.shift_start)
 			frappe.db.commit()
@@ -144,6 +150,13 @@ def hapus_auto_checkout(employee: str, shift: str, shift_start, kecuali: str | N
 	for name in names:
 		frappe.delete_doc("Employee Checkin", name, ignore_permissions=True, force=True)
 	return names
+
+
+def _karyawan_dikecualikan() -> set[str]:
+	"""Karyawan yang dicentang HR "Exclude from Auto Checkout"."""
+	if not frappe.get_meta("Employee").has_field("custom_tanpa_auto_checkout"):
+		return set()  # patch belum dijalankan
+	return set(frappe.get_all("Employee", filters={"custom_tanpa_auto_checkout": 1}, pluck="name"))
 
 
 def batas(shift: str) -> datetime.timedelta:
