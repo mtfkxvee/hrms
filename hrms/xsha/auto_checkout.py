@@ -15,9 +15,10 @@ Aturan:
   (hrms.xsha.offline._perbaiki memanggil hapus_auto_checkout)
 - karyawan yang dicentang "Exclude from Auto Checkout" (Employee.custom_tanpa_auto_checkout)
   dilewati; lupa check-out mereka ditangani HR (patch xsha.add_skip_auto_checkout_field).
-  Untuk mereka jendela check-out juga tidak berlaku: check-out sampai BATAS_TANPA_AUTO setelah
-  jam pulang tetap masuk shift check-in terakhirnya (checkin_validate_tanpa_batas), dan
-  Attendance yang sudah terlanjur dihitung diproses ulang (checkin_after_insert)
+  Untuk mereka jendela shift juga tidak berlaku (checkin_validate_tanpa_batas):
+  check-out sampai BATAS_TANPA_AUTO setelah jam pulang tetap masuk shift check-in terakhirnya
+  (Attendance yang terlanjur dihitung diproses ulang, checkin_after_insert), dan check-in
+  sampai BATAS_MASUK_AWAL_TANPA_AUTO sebelum jam masuk dipasangkan ke shift yang akan datang
 
 Pemicunya sama dengan saat auto attendance memproses shift itu (jam pulang + jendela), jadi
 keduanya bisa jalan berbarengan. Kalau Attendance otomatis (Absent) sudah terlanjur dibuat,
@@ -39,6 +40,10 @@ DEVICE_ID = "AUTO CHECKOUT"
 # pulang jadwal (lewat dari ini dianggap lupa check-out; besok paginya tombol kembali Check In).
 # Nilai yang sama dipakai aplikasi: frontend/src/components/CheckInPanel.vue BATAS_TANPA_AUTO_JAM
 BATAS_TANPA_AUTO = datetime.timedelta(hours=10)
+# karyawan dikecualikan: check-in sekian jam sebelum jam masuk tetap masuk shift itu
+# (bawaan hanya Shift Type.begin_check_in_before_shift_start_time). 5 jam = shift 08.00 boleh
+# check-in mulai 03.00, pas dengan batas check-out shift 08-17 di atas (17.00 + 10 jam).
+BATAS_MASUK_AWAL_TANPA_AUTO = datetime.timedelta(hours=5)
 FIELD_DIKECUALIKAN = "custom_tanpa_auto_checkout"
 # berlaku untuk shift yang jam pulangnya setelah fitur ini live (keputusan Lutpi 25 Nov 2026:
 # Absent sebelum itu tidak diubah mundur)
@@ -176,14 +181,48 @@ def dikecualikan(employee: str) -> bool:
 def checkin_validate_tanpa_batas(doc, method=None):
 	"""Doc event Employee Checkin.validate (setelah fetch_shift bawaan).
 
-	Karyawan dikecualikan dari auto checkout tidak dibatasi jendela check-out: OUT yang masuk
-	setelah jendela habis (bawaan: offshift atau jatuh ke shift lain) dipasangkan ke shift
-	check-in terakhirnya, selama masih dalam BATAS_TANPA_AUTO setelah jam pulang jadwal.
+	Karyawan dikecualikan dari auto checkout tidak dibatasi jendela shift:
+	- OUT yang masuk setelah jendela check-out habis (bawaan: offshift atau jatuh ke shift lain)
+	  dipasangkan ke shift check-in terakhirnya, selama masih dalam BATAS_TANPA_AUTO setelah jam
+	  pulang jadwal.
+	- IN sebelum jendela check-in dibuka (bawaan: offshift) dipasangkan ke shift yang akan
+	  datang, selama masih dalam BATAS_MASUK_AWAL_TANPA_AUTO sebelum jam masuk.
 	"""
-	if not doc.is_new() or doc.log_type != "OUT" or doc.attendance or doc.skip_auto_attendance:
+	if not doc.is_new() or doc.attendance or doc.skip_auto_attendance:
 		return
-	if not dikecualikan(doc.employee):
+	if doc.log_type not in ("IN", "OUT") or not dikecualikan(doc.employee):
 		return
+	if doc.log_type == "IN":
+		_masuk_awal(doc)
+	else:
+		_pulang_telat(doc)
+
+
+def _pasang_shift(doc, shift, shift_start, shift_end, actual_start, actual_end):
+	doc.offshift = 0
+	doc.shift = shift
+	doc.shift_start = shift_start
+	doc.shift_end = shift_end
+	doc.shift_actual_start = actual_start
+	doc.shift_actual_end = actual_end
+
+
+def _masuk_awal(doc):
+	if not doc.offshift:
+		return  # sudah masuk shift (di dalam jendela check-in bawaan)
+	from hrms.hr.doctype.shift_assignment.shift_assignment import get_employee_shift_timings
+
+	waktu = get_datetime(doc.time)
+	_prev, berikut, _next = get_employee_shift_timings(doc.employee, waktu, True)
+	if not berikut or not berikut.start_datetime:
+		return
+	mulai = get_datetime(berikut.start_datetime)
+	if not (waktu < mulai and mulai - waktu <= BATAS_MASUK_AWAL_TANPA_AUTO):
+		return
+	_pasang_shift(doc, berikut.shift_type.name, berikut.start_datetime, berikut.end_datetime, berikut.actual_start, berikut.actual_end)
+
+
+def _pulang_telat(doc):
 	waktu = get_datetime(doc.time)
 	sebelumnya = frappe.get_all(
 		"Employee Checkin",
@@ -205,12 +244,7 @@ def checkin_validate_tanpa_batas(doc, method=None):
 	if not (shift_end < waktu <= shift_end + BATAS_TANPA_AUTO):
 		return
 
-	doc.offshift = 0
-	doc.shift = masuk.shift
-	doc.shift_start = masuk.shift_start
-	doc.shift_end = masuk.shift_end
-	doc.shift_actual_start = masuk.shift_actual_start
-	doc.shift_actual_end = masuk.shift_actual_end
+	_pasang_shift(doc, masuk.shift, masuk.shift_start, masuk.shift_end, masuk.shift_actual_start, masuk.shift_actual_end)
 	doc.flags.xsha_checkout_tanpa_batas = True
 
 
