@@ -71,7 +71,7 @@ const keterangan = computed(() => {
 	if (adaMenunggu.value) {
 		return __("Server belum bisa dihubungi. Data aman di HP ini dan dikirim otomatis saat server kembali normal. Jangan hapus data browser/aplikasi.")
 	}
-	return __("Data di bawah ditolak server. Ajukan koreksi lewat Attendance Request jika perlu, lalu hapus dari daftar.")
+	return __("Data di bawah ditolak server. Ajukan Koreksi Absen jika perlu, lalu hapus dari daftar.")
 })
 
 function judul(item) {

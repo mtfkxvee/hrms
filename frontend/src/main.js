@@ -1,5 +1,7 @@
 // X-Sha: harus paling awal, supaya semua request API ikut mencatat selisih jam server
 import "./offline/jam"
+// X-Sha: bahasa pilihan user dikirim (_lang) di setiap request API, termasuk request pertama
+import "./bahasa"
 import { createApp } from "vue"
 import App from "./App.vue"
 import router from "./router"
@@ -109,7 +111,6 @@ router.isReady().then(async () => {
 		})
 	}
 
-	await translationsPlugin.isReady();
 	registerServiceWorker()
 	app.mount("#app")
 })

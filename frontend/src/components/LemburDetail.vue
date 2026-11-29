@@ -13,7 +13,7 @@
 		<div v-else class="w-full p-4 overflow-auto flex flex-col gap-4">
 			<div class="flex flex-row items-center justify-between">
 				<div class="text-gray-600 text-base">{{ __("Status") }}</div>
-				<Badge variant="outline" :theme="STATUS_WARNA[d.status] || 'gray'" :label="d.status" size="md" />
+				<Badge variant="outline" :theme="STATUS_WARNA[d.status] || 'gray'" :label="__(d.status)" size="md" />
 			</div>
 			<div v-for="row in rows" :key="row.label" :class="row.panjang ? 'flex flex-col gap-1' : 'flex flex-row justify-between gap-3'">
 				<div class="text-gray-600 text-base">{{ row.label }}</div>
@@ -38,7 +38,7 @@
 						:class="kompensasi === opsi ? 'bg-gray-900 text-white border-gray-900' : 'bg-white text-gray-700'"
 						@click="kompensasi = opsi"
 					>
-						{{ opsi }}
+						{{ __(opsi) }}
 					</button>
 				</div>
 				<div v-if="info.data?.saldo_pjk" class="text-xs text-gray-500">
@@ -181,11 +181,11 @@ const rows = computed(() => {
 	const add = (label, value, panjang = false) => value && r.push({ label, value, panjang })
 	add(__("Employee"), d.value.employee_name)
 	add(__("Date"), formatTgl(d.value.tanggal))
-	add(__("Planned Hours"), d.value.jam_mulai && `${jamPendek(d.value.jam_mulai)} - ${jamPendek(d.value.jam_selesai)} (${d.value.durasi_rencana} hrs)`)
+	add(__("Planned Hours"), d.value.jam_mulai && `${jamPendek(d.value.jam_mulai)} - ${jamPendek(d.value.jam_selesai)} (${__("{0} hrs", [d.value.durasi_rencana])})`)
 	add(__("Work to Do"), d.value.pekerjaan, true)
 	add(__("Reason"), d.value.alasan, true)
 	add(__("Supervisor"), d.value.atasan_name || d.value.atasan)
-	add(__("Compensation"), d.value.kompensasi)
+	add(__("Compensation"), d.value.kompensasi && __(d.value.kompensasi))
 	if (d.value.kompensasi === "PJK" && d.value.pjk_tanggal)
 		add(__("PJK Schedule"), `${formatTgl(d.value.pjk_tanggal)}, ${jamPendek(d.value.pjk_jam_mulai)} - ${jamPendek(d.value.pjk_jam_selesai)}`)
 	add(__("SPL Number"), d.value.nomor_spl)
@@ -193,7 +193,7 @@ const rows = computed(() => {
 	add(__("Overtime Ended"), formatWaktu(d.value.selesai_lembur))
 	if (d.value.selesai_lembur) add(__("Counted Hours"), __("{0} hrs ({1} actual minutes)", [d.value.jam_dihitung || 0, d.value.menit_realisasi || 0]))
 	if (d.value.tanggal_merah) add(__("Public Holiday"), __("Yes"))
-	add(__("PJK Status"), d.value.status_pjk)
+	add(__("PJK Status"), d.value.status_pjk && __(d.value.status_pjk))
 	return r
 })
 

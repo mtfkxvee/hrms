@@ -11,7 +11,7 @@
 				<span v-if="lastLogOtomatis"> ({{ __("otomatis, lupa check-out") }})</span>
 				<span class="whitespace-pre"> &middot; </span>
 				<router-link :to="{ name: 'EmployeeCheckinListView' }" v-slot="{ navigate }">
-					<span @click="navigate" class="underline">View List</span>
+					<span @click="navigate" class="underline">{{ __("View List") }}</span>
 				</router-link>
 			</div>
 			<Button

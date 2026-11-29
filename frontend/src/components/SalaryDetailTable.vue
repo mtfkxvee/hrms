@@ -29,7 +29,7 @@
 	</div>
 	<EmptyState
 		v-else
-		:message="__('No {0} added', [props.type?.toLowerCase()])"
+		:message="__('No {0} added', [__(props.type)?.toLowerCase()])"
 		:isTableField="true"
 	/>
 </template>

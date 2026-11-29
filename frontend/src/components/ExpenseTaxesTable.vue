@@ -35,10 +35,10 @@
 									{{ item.account_head }}
 								</div>
 								<div class="text-xs font-normal text-gray-500">
-									<span> Rate: {{ formatCurrency(item.rate, currency) }} </span>
+									<span> {{ __("Rate") }}: {{ formatCurrency(item.rate, currency) }} </span>
 									<span class="whitespace-pre"> &middot; </span>
 									<span class="whitespace-nowrap">
-										Amount: {{ formatCurrency(item.tax_amount, currency) }}
+										{{ __("Amount") }}: {{ formatCurrency(item.tax_amount, currency) }}
 									</span>
 								</div>
 							</div>

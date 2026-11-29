@@ -24,6 +24,19 @@
 									:class="{ 'animate-spin': memuatUlang }"
 								/>
 							</button>
+							<!-- X-Sha: pilih bahasa (English default / Bahasa Indonesia), disimpan per perangkat -->
+							<Dropdown :options="opsiBahasa">
+								<template #default>
+									<button
+										type="button"
+										class="flex flex-row items-center gap-0.5 text-gray-900"
+										:aria-label="__('Language')"
+									>
+										<FeatherIcon name="globe" class="h-6 w-6" />
+										<span class="text-xs font-semibold uppercase">{{ bahasa }}</span>
+									</button>
+								</template>
+							</Dropdown>
 							<router-link
 								:to="{ name: 'Notifications' }"
 								v-slot="{ navigate }"
@@ -64,13 +77,21 @@
 
 <script setup>
 import { IonHeader, IonContent, IonPage } from "@ionic/vue"
-import { FeatherIcon, Avatar } from "frappe-ui"
+import { FeatherIcon, Avatar, Dropdown } from "frappe-ui"
+
+import { bahasa, gantiBahasa } from "@/bahasa"
 
 import { unreadNotificationsCount } from "@/data/notifications"
 
 import { inject, ref } from "vue"
 
 const user = inject("$user")
+
+// nama bahasa sengaja tidak diterjemahkan, supaya tetap terbaca di bahasa mana pun
+const opsiBahasa = [
+	{ label: "English", icon: bahasa === "en" ? "check" : "", onClick: () => gantiBahasa("en") },
+	{ label: "Bahasa Indonesia", icon: bahasa === "id" ? "check" : "", onClick: () => gantiBahasa("id") },
+]
 
 const memuatUlang = ref(false)
 

@@ -20,7 +20,7 @@
 						<p class="text-sm text-gray-500">
 							{{
 								__(
-									"Nama, tanggal lahir, data pekerjaan, rekening, dan approver hanya bisa diubah oleh HR."
+									"Nama, tanggal lahir, data pekerjaan, rekening, dan penyetuju hanya bisa diubah oleh HR."
 								)
 							}}
 						</p>
@@ -30,12 +30,12 @@
 							:key="section.title"
 							class="flex flex-col gap-4 bg-white rounded p-4"
 						>
-							<h3 class="text-base font-semibold text-gray-900">{{ section.title }}</h3>
+							<h3 class="text-base font-semibold text-gray-900">{{ __(section.title) }}</h3>
 							<FormControl
 								v-for="field in section.fields"
 								:key="field.fieldname"
 								:type="controlType(field)"
-								:label="field.label"
+								:label="__(field.label, null, 'Employee')"
 								:options="selectOptions(field)"
 								v-model="form[field.fieldname]"
 							/>

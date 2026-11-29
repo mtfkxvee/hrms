@@ -65,13 +65,14 @@ def get_my_profile() -> dict:
 			fields.append(
 				{
 					"fieldname": fieldname,
-					"label": _(df.label),
+					# label & judul mentah: diterjemahkan di aplikasi (kamus src/locale), bukan terjemahan bawaan
+					"label": df.label,
 					"fieldtype": df.fieldtype,
 					"options": [o for o in (df.options or "").split("\n") if o] if df.fieldtype == "Select" else [],
 					"value": values.get(fieldname) or "",
 				}
 			)
-		sections.append({"title": _(title), "fields": fields})
+		sections.append({"title": title, "fields": fields})
 	return {"employee": employee, "image": values.image, "sections": sections}
 
 

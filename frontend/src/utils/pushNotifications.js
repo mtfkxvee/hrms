@@ -1,3 +1,5 @@
+import { translate as __ } from "@/plugins/translationsPlugin.js"
+
 export const isChrome = () =>
 	navigator.userAgent.toLowerCase().includes("chrome")
 
@@ -21,7 +23,7 @@ export const showNotification = (payload) => {
 			notificationOptions["actions"] = [
 				{
 					action: payload.data.click_action,
-					title: "View Details",
+					title: __("View Details"),
 				},
 			]
 		}

@@ -53,7 +53,7 @@ def waktu_dari_hp(waktu_ms) -> datetime.datetime:
 		frappe.throw(
 			_(
 				"Data offline tanggal {0} sudah lebih dari {1} jam sehingga tidak bisa dikirim otomatis. "
-				"Ajukan koreksi lewat Attendance Request atau hubungi HR."
+				"Ajukan Koreksi Absen atau hubungi HR."
 			).format(waktu.strftime("%d-%m-%Y %H:%M"), BATAS_UMUR_JAM),
 			title=_("Data Offline Kedaluwarsa"),
 		)
