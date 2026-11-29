@@ -429,3 +429,7 @@ company_data_to_be_ignored = [
 	"Employee Onboarding Template",
 	"Employee Separation Template",
 ]
+
+# X-Sha: buang parameter _lang (bahasa aplikasi X-PEOPLE) setelah bahasa request ditetapkan,
+# supaya endpoint yang meneruskan seluruh form_dict (frappe.desk.reportview.get) tidak gagal
+before_request = ["hrms.xsha.bahasa.buang_param_lang"]
