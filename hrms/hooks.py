@@ -232,7 +232,13 @@ doc_events = {
 	# X-Sha: aturan tambahan, lihat hrms/xsha/rules.py
 	"Employee Checkin": {
 		"before_validate": "hrms.xsha.rules.checkin_before_validate",
-		"validate": ["hrms.xsha.rules.checkin_validate", "hrms.xsha.pjk.checkin_validate"],
+		"validate": [
+			# X-Sha: karyawan tanpa auto checkout tidak dibatasi jendela check-out (sebelum PJK)
+			"hrms.xsha.auto_checkout.checkin_validate_tanpa_batas",
+			"hrms.xsha.rules.checkin_validate",
+			"hrms.xsha.pjk.checkin_validate",
+		],
+		"after_insert": "hrms.xsha.auto_checkout.checkin_after_insert",
 		# X-Sha: PJK yang dipakai check-in ini dikembalikan bila check-in dihapus
 		"on_trash": "hrms.xsha.pjk.checkin_on_trash",
 	},

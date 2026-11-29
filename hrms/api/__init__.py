@@ -56,6 +56,9 @@ def get_current_employee_info() -> dict:
 		],
 		as_dict=True,
 	)
+	# X-Sha: aplikasi perlu tahu karyawan tanpa auto checkout (tombol Check Out tanpa batas jendela)
+	if employee and frappe.get_meta("Employee").has_field("custom_tanpa_auto_checkout"):
+		employee.tanpa_auto_checkout = frappe.db.get_value("Employee", employee.name, "custom_tanpa_auto_checkout")
 	return employee
 
 

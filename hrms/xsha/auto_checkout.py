@@ -14,7 +14,10 @@ Aturan:
 - check-out asli yang masuk belakangan lewat mode offline menggantikan log otomatis ini
   (hrms.xsha.offline._perbaiki memanggil hapus_auto_checkout)
 - karyawan yang dicentang "Exclude from Auto Checkout" (Employee.custom_tanpa_auto_checkout)
-  dilewati; lupa check-out mereka ditangani HR (patch xsha.add_skip_auto_checkout_field)
+  dilewati; lupa check-out mereka ditangani HR (patch xsha.add_skip_auto_checkout_field).
+  Untuk mereka jendela check-out juga tidak berlaku: check-out sampai BATAS_TANPA_AUTO setelah
+  jam pulang tetap masuk shift check-in terakhirnya (checkin_validate_tanpa_batas), dan
+  Attendance yang sudah terlanjur dihitung diproses ulang (checkin_after_insert)
 
 Pemicunya sama dengan saat auto attendance memproses shift itu (jam pulang + jendela), jadi
 keduanya bisa jalan berbarengan. Kalau Attendance otomatis (Absent) sudah terlanjur dibuat,
@@ -32,6 +35,11 @@ BATAS_DEFAULT = datetime.timedelta(hours=2)
 # kandidat dicari mundur sejauh ini; log IN yang lebih tua dibiarkan (sudah diproses HR)
 JANGKAUAN = datetime.timedelta(days=2)
 DEVICE_ID = "AUTO CHECKOUT"
+# karyawan dikecualikan: check-out masih dihitung ke shift-nya sampai sekian jam setelah jam
+# pulang jadwal (lewat dari ini dianggap lupa check-out; besok paginya tombol kembali Check In).
+# Nilai yang sama dipakai aplikasi: frontend/src/components/CheckInPanel.vue BATAS_TANPA_AUTO_JAM
+BATAS_TANPA_AUTO = datetime.timedelta(hours=10)
+FIELD_DIKECUALIKAN = "custom_tanpa_auto_checkout"
 # berlaku untuk shift yang jam pulangnya setelah fitur ini live (keputusan Lutpi 25 Nov 2026:
 # Absent sebelum itu tidak diubah mundur)
 MULAI = datetime.datetime(2026, 11, 25, 13, 59)
@@ -154,9 +162,67 @@ def hapus_auto_checkout(employee: str, shift: str, shift_start, kecuali: str | N
 
 def _karyawan_dikecualikan() -> set[str]:
 	"""Karyawan yang dicentang HR "Exclude from Auto Checkout"."""
-	if not frappe.get_meta("Employee").has_field("custom_tanpa_auto_checkout"):
+	if not frappe.get_meta("Employee").has_field(FIELD_DIKECUALIKAN):
 		return set()  # patch belum dijalankan
-	return set(frappe.get_all("Employee", filters={"custom_tanpa_auto_checkout": 1}, pluck="name"))
+	return set(frappe.get_all("Employee", filters={FIELD_DIKECUALIKAN: 1}, pluck="name"))
+
+
+def dikecualikan(employee: str) -> bool:
+	if not employee or not frappe.get_meta("Employee").has_field(FIELD_DIKECUALIKAN):
+		return False
+	return bool(frappe.db.get_value("Employee", employee, FIELD_DIKECUALIKAN))
+
+
+def checkin_validate_tanpa_batas(doc, method=None):
+	"""Doc event Employee Checkin.validate (setelah fetch_shift bawaan).
+
+	Karyawan dikecualikan dari auto checkout tidak dibatasi jendela check-out: OUT yang masuk
+	setelah jendela habis (bawaan: offshift atau jatuh ke shift lain) dipasangkan ke shift
+	check-in terakhirnya, selama masih dalam BATAS_TANPA_AUTO setelah jam pulang jadwal.
+	"""
+	if not doc.is_new() or doc.log_type != "OUT" or doc.attendance or doc.skip_auto_attendance:
+		return
+	if not dikecualikan(doc.employee):
+		return
+	waktu = get_datetime(doc.time)
+	sebelumnya = frappe.get_all(
+		"Employee Checkin",
+		filters={"employee": doc.employee, "time": ("<", waktu)},
+		fields=["name", "log_type", "offshift", "shift", "shift_start", "shift_end", "shift_actual_start", "shift_actual_end", "attendance"],
+		order_by="time desc",
+		limit=1,
+	)
+	if not sebelumnya:
+		return
+	masuk = sebelumnya[0]
+	if masuk.log_type != "IN" or masuk.offshift or not masuk.shift or not masuk.shift_end:
+		return
+	if not doc.offshift and doc.shift == masuk.shift and get_datetime(doc.shift_start) == get_datetime(masuk.shift_start):
+		return  # masih di jendela check-out: sudah benar dari fetch_shift bawaan
+	if masuk.attendance and not _attendance_otomatis(masuk.attendance):
+		return  # Attendance shift itu dibuat HR: jangan diubah
+	shift_end = get_datetime(masuk.shift_end)
+	if not (shift_end < waktu <= shift_end + BATAS_TANPA_AUTO):
+		return
+
+	doc.offshift = 0
+	doc.shift = masuk.shift
+	doc.shift_start = masuk.shift_start
+	doc.shift_end = masuk.shift_end
+	doc.shift_actual_start = masuk.shift_actual_start
+	doc.shift_actual_end = masuk.shift_actual_end
+	doc.flags.xsha_checkout_tanpa_batas = True
+
+
+def checkin_after_insert(doc, method=None):
+	"""Attendance shift itu mungkin sudah dihitung (hanya IN, jadi Absent): hitung ulang."""
+	if doc.flags.get("xsha_checkout_tanpa_batas"):
+		frappe.enqueue(
+			"hrms.xsha.offline.perbaiki_attendance",
+			checkin=doc.name,
+			queue="short",
+			enqueue_after_commit=True,
+		)
 
 
 def batas(shift: str) -> datetime.timedelta:

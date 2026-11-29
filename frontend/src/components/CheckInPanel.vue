@@ -215,7 +215,7 @@ const geolocationRequired = computed(() => Boolean(settings.data?.allow_geolocat
 
 const checkins = createListResource({
 	doctype: DOCTYPE,
-	fields: ["name", "employee", "employee_name", "log_type", "time", "device_id", "shift_actual_end"],
+	fields: ["name", "employee", "employee_name", "log_type", "time", "device_id", "shift_end", "shift_actual_end"],
 	filters: { employee: employee.data.name },
 	orderBy: "time desc",
 	cache: ["hrms:checkins", employee.data.name],
@@ -254,10 +254,17 @@ const lastLogType = computed(() => {
 // Log tanpa shift: hanya jika dari hari ini.
 const BATAS_AMAN_JAM = 3
 const AUTO_CHECKOUT = "AUTO CHECKOUT"
+// Karyawan "Exclude from Auto Checkout": tidak ada jendela check-out, tombol tetap Check Out
+// sampai sekian jam setelah jam pulang jadwal (sama dengan BATAS_TANPA_AUTO di
+// hrms/xsha/auto_checkout.py, yang memasangkan check-out telat ke shift-nya).
+const BATAS_TANPA_AUTO_JAM = 10
 
 function isOpenCheckin(log) {
 	if (log?.log_type !== "IN") return false
 	if (log.offline) return dayjs(log.time).isAfter(dayjs().subtract(16, "hour"))
+	if (employee.data?.tanpa_auto_checkout && log.shift_end) {
+		return dayjs().isBefore(dayjs(log.shift_end).add(BATAS_TANPA_AUTO_JAM, "hour"))
+	}
 	if (log.shift_actual_end) return dayjs().isBefore(dayjs(log.shift_actual_end).add(BATAS_AMAN_JAM, "hour"))
 	return dayjs(log.time).isSame(dayjs(), "day")
 }
