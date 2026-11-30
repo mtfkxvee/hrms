@@ -52,7 +52,21 @@ def hitung_pjk(employee: str, log_type: str, waktu) -> dict | None:
 	shift = get_actual_start_end_datetime_of_shift(employee, waktu, True)
 	if not shift or not shift.get("shift_type"):
 		return None
-	st = shift.shift_type
+	# get_shift_type() hanya memuat jam shift; pengaturan telat/pulang cepat dibaca langsung
+	st = frappe.get_cached_value(
+		"Shift Type",
+		shift.shift_type.name,
+		[
+			"name",
+			"enable_late_entry_marking",
+			"late_entry_grace_period",
+			"enable_early_exit_marking",
+			"early_exit_grace_period",
+		],
+		as_dict=True,
+	)
+	if not st:
+		return None
 	mulai, selesai = get_datetime(shift.start_datetime), get_datetime(shift.end_datetime)
 
 	if log_type == "IN":
