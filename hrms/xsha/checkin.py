@@ -11,6 +11,7 @@ Menggantikan alur lama (upload selfie publik saat foto diambil, lalu insert log 
 
 import base64
 import io
+import re
 
 import frappe
 from frappe import _
@@ -67,6 +68,67 @@ def validate_photo(content: bytes):
 def selfie_required() -> bool:
 	field = frappe.get_meta("Employee Checkin").get_field(SELFIE_FIELD)
 	return bool(field and field.reqd)
+
+
+def _jam(td) -> str:
+	"""timedelta jam Shift Type -> '12.00'."""
+	menit = int(td.total_seconds() // 60) % (24 * 60)
+	return f"{menit // 60:02d}.{menit % 60:02d}"
+
+
+@frappe.whitelist()
+def shift_hari_ini() -> dict:
+	"""Info untuk kartu check-in: jadwal shift hari ini milik user yang login, supaya karyawan
+	tahu jam masuknya sebelum check-in (mis. jadwal SIANG tapi datang pagi). Hanya membaca."""
+	from frappe.utils import getdate
+
+	employee = frappe.db.get_value(
+		"Employee", {"user_id": frappe.session.user, "status": "Active"}, ["name", "default_shift"], as_dict=True
+	)
+	if not employee:
+		return {}
+	hari_ini = getdate()
+
+	shift_types = frappe.get_all(
+		"Shift Assignment",
+		filters={"employee": employee.name, "docstatus": 1, "status": "Active", "start_date": ["<=", hari_ini]},
+		or_filters=[["end_date", ">=", hari_ini], ["end_date", "is", "not set"]],
+		pluck="shift_type",
+		order_by="start_date",
+	)
+	if not shift_types and employee.default_shift:
+		shift_types = [employee.default_shift]
+
+	shifts = []
+	for nama in dict.fromkeys(shift_types):
+		st = frappe.db.get_value("Shift Type", nama, ["start_time", "end_time"], as_dict=True)
+		if not st:
+			continue
+		libur = "LIBUR" in nama.upper()
+		shifts.append(
+			{
+				"shift": nama,
+				# "CISARUNI MALAM 20.00-08.00" -> "CISARUNI MALAM" (jam ditampilkan terpisah)
+				"label": re.sub(r"\s*\d{1,2}[.:]\d{2}\s*-\s*\d{1,2}[.:]\d{2}\s*$", "", nama) or nama,
+				"libur": libur,
+				"jam": None if libur else f"{_jam(st.start_time)}–{_jam(st.end_time)}",
+			}
+		)
+
+	cuti = frappe.db.get_value(
+		"Leave Application",
+		{"employee": employee.name, "docstatus": 1, "status": "Approved",
+		 "from_date": ["<=", hari_ini], "to_date": [">=", hari_ini]},
+		"leave_type",
+	)
+	# belum di-submit = masih menunggu atasan (Draft) atau HRD (Approved oleh atasan, docstatus 0)
+	pengajuan = frappe.db.get_value(
+		"Shift Request",
+		{"employee": employee.name, "docstatus": 0, "status": ["in", ["Draft", "Approved"]],
+		 "from_date": ["<=", hari_ini], "to_date": [">=", hari_ini]},
+		"shift_type",
+	)
+	return {"tanggal": str(hari_ini), "shifts": shifts, "cuti": cuti, "pengajuan_shift": pengajuan}
 
 
 @frappe.whitelist(methods=["POST"])

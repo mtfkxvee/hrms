@@ -4,6 +4,14 @@
 			{{ __("Hey, {0} 👋", [employee?.data?.first_name]) }}
 		</h2>
 
+		<!-- X-Sha: jadwal hari ini, supaya tidak check-in di luar shift (mis. jadwal SIANG tapi datang pagi) -->
+		<div v-if="infoShift" class="text-sm mt-1.5" :class="infoShift.warna">
+			<FeatherIcon name="clock" class="w-3.5 inline -mt-0.5 mr-1" />{{ infoShift.teks }}
+			<div v-if="shiftHariIni.data?.pengajuan_shift" class="text-xs text-orange-600 mt-0.5">
+				{{ __("Pengajuan ganti shift ke {0} menunggu persetujuan", [shiftHariIni.data.pengajuan_shift]) }}
+			</div>
+		</div>
+
 		<template v-if="settings.data?.allow_employee_checkin_from_mobile_app">
 			<div class="font-medium text-sm text-gray-500 mt-1.5" v-if="lastLog">
 				<span>{{ __("Last {0} was at {1}", [__(lastLogType), formatTimestamp(lastLog.time)]) }}</span>
@@ -212,6 +220,29 @@ const settings = createResource({
 })
 
 const geolocationRequired = computed(() => Boolean(settings.data?.allow_geolocation_tracking))
+
+// X-Sha: jadwal shift hari ini (hrms.xsha.checkin.shift_hari_ini)
+const shiftHariIni = createResource({
+	url: "hrms.xsha.checkin.shift_hari_ini",
+	auto: true,
+	cache: ["hrms:shift_hari_ini", employee.data.name],
+})
+
+const infoShift = computed(() => {
+	const d = shiftHariIni.data
+	// cache dari hari sebelumnya (mode offline) tidak ditampilkan
+	if (!d?.tanggal || d.tanggal !== dayjs().format("YYYY-MM-DD")) return null
+	if (d.cuti) return { teks: __("Hari ini cuti ({0})", [d.cuti]), warna: "text-gray-600" }
+	if (!d.shifts?.length) {
+		return { teks: __("Belum ada jadwal shift hari ini, hubungi leader"), warna: "text-red-600" }
+	}
+	const kerja = d.shifts.filter((s) => !s.libur)
+	if (!kerja.length) return { teks: __("Hari ini LIBUR"), warna: "text-gray-600" }
+	const teks = kerja
+		.map((s) => `${s.label} ${s.jam}`)
+		.join("; ")
+	return { teks: __("Shift hari ini: {0}", [teks]), warna: "text-gray-700" }
+})
 
 const checkins = createListResource({
 	doctype: DOCTYPE,
