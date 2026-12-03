@@ -55,7 +55,8 @@
 							class="flex flex-col bg-white rounded"
 							v-if="notifications.data?.length"
 						>
-							<router-link
+							<component
+								:is="getItemRoute(item) ? RouterLink : 'div'"
 								:class="[
 									'flex flex-row items-start p-4 justify-between border-b before:mt-3',
 									`before:content-[''] before:mr-2 before:shrink-0 before:w-1.5 before:h-1.5 before:rounded-full`,
@@ -76,7 +77,7 @@
 										{{ dayjs(item.creation).fromNow() }}
 									</div>
 								</div>
-							</router-link>
+							</component>
 							
 						</div>
 						<div v-if="notifications.data?.length && notifications.hasNextPage" class="flex">
@@ -88,7 +89,7 @@
 								{{ __('Load more') }}
 							</Button>
 						</div>
-						<EmptyState v-else-if="!notifications.data" :message="__('You have no notifications')" />
+						<EmptyState v-else-if="!notifications.data?.length" :message="__('You have no notifications')" />
 					</div>
 				</div>
 			</div>
@@ -98,7 +99,7 @@
 
 <script setup>
 import { IonContent, IonPage } from "@ionic/vue"
-import { useRouter } from "vue-router"
+import { RouterLink, useRouter } from "vue-router"
 import { createResource, FeatherIcon } from "frappe-ui"
 
 import { computed, inject, onMounted, ref } from "vue"
@@ -142,11 +143,14 @@ function markAsRead(name) {
 	)
 }
 
+// X-Sha: notifikasi tanpa dokumen rujukan (mis. PJK) atau dengan doctype yang tidak punya
+// halaman detail di app (mis. Employee Checkin) dulu membuat render daftar error -> halaman
+// Notifikasi kosong. Notifikasi seperti itu sekarang tampil sebagai teks biasa (tanpa link).
 function getItemRoute(item) {
-	return {
-		name: `${item.reference_document_type.replace(/\s+/g, "")}DetailView`,
-		params: { id: item.reference_document_name },
-	}
+	if (!item.reference_document_type || !item.reference_document_name) return null
+	const name = `${item.reference_document_type.replace(/\s+/g, "")}DetailView`
+	if (!router.hasRoute(name)) return null
+	return { name, params: { id: item.reference_document_name } }
 }
 
 onMounted(() => {
