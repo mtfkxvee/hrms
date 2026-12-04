@@ -4,6 +4,8 @@ Alur status Overtime Request:
     Pending Supervisor -> Pending HR -> Approved (= SPL) -> In Progress
     -> Pending Confirmation -> Completed
     (bisa berakhir Rejected / Cancelled)
+    Kompensasi PJK cukup disetujui atasan: Pending Supervisor -> Approved (tanpa Pending HR),
+    termasuk bila saldo PJK jadi lebih dari 9 jam. Lembur dibayar selalu ke HRD.
 
 Perubahan status hanya lewat fungsi aksi di file ini (whitelisted), supaya aturan
 siapa-boleh-apa dijaga di server. Karyawan hanya membuat pengajuan dan mengubahnya
@@ -13,7 +15,7 @@ Aturan hitung (SOP):
 - jam dihitung dari waktu nyata Mulai/Selesai Lembur
 - tiap jam penuh dihitung 1; sisa >= 45 menit dibulatkan 1 jam, < 45 menit tidak dihitung
 - maksimal 3 jam per hari dan tidak melebihi jam di SPL
-- PJK 1 : 1; lembur hanya boleh jadi PJK bila saldo + lembur ini <= 9 jam
+- PJK 1 : 1; batas saldo 9 jam tidak lagi menahan persetujuan (keputusan 4 Des 2026: PJK cukup atasan)
 - saldo PJK disimpan di doctype PJK Balance (per karyawan): bertambah saat lembur PJK dikonfirmasi,
   dan HRD bisa menambah/mengurangi manual kapan saja (boleh lebih dari 9 jam)
 - PJK tidak dijadwalkan saat persetujuan dan tidak hangus (bisa diambil kapan saja)
@@ -477,14 +479,23 @@ def setujui_atasan(name: str, kompensasi: str, pjk_tanggal=None, pjk_jam_mulai=N
 	doc.pjk_tanggal = doc.pjk_jam_mulai = doc.pjk_jam_selesai = None
 	doc.saldo_pjk_penuh = 0
 
-	if kompensasi == "PJK":
-		saldo = get_saldo_pjk(doc.employee, exclude=doc.name)
-		jam_baru = bulatkan_jam(round(flt(doc.durasi_rencana) * 60))
-		doc.saldo_pjk_penuh = cint(saldo["saldo"] + saldo["rencana"] + jam_baru > SALDO_PJK_MAKS)
-
-	doc.status = "Pending HR"
 	doc.disetujui_atasan_oleh = frappe.session.user
 	doc.disetujui_atasan_pada = now_datetime()
+
+	if kompensasi == "PJK":
+		# PJK cukup disetujui atasan (tanpa tahap HRD), berapa pun saldo PJK-nya.
+		# Lembur dibayar tetap lewat HRD.
+		doc.status = "Approved"
+		doc.nomor_spl = "SPL-" + doc.name.split("-", 1)[-1]
+		hasil = _simpan(doc, "setujui_atasan")
+		_notify(
+			doc,
+			_employee_user(doc.employee),
+			f"{bold('Overtime Request')} {doc.name} ({frappe.format(doc.tanggal, 'Date')}) has been {bold('Approved')}. SPL number {doc.nomor_spl}",
+		)
+		return hasil
+
+	doc.status = "Pending HR"
 	hasil = _simpan(doc, "setujui_atasan")
 	from hrms.xsha.approval import final_approver_users
 
