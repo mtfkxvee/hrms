@@ -260,6 +260,91 @@ def leave_application_before_submit(doc, method=None):
 	validate_submit(doc)
 
 
+# Cuti migrasi dari kartu cuti HRD dicatat sebagai CUTI DI LUAR JATAH dan tidak memotong saldo,
+# karena alokasi Cuti Tahunan diisi sisa saldo kartu (sudah dikurangi cuti ini). Jika dibatalkan,
+# harinya harus kembali ke saldo Cuti Tahunan.
+CUTI_MIGRASI = "CUTI DI LUAR JATAH"
+CUTI_TAHUNAN = "CUTI TAHUNAN"
+PENANDA_MIGRASI_TAHUNAN = "kartu cuti, Cuti Tahunan"
+
+
+def leave_application_on_cancel(doc, method=None):
+	if doc.leave_type != CUTI_MIGRASI or PENANDA_MIGRASI_TAHUNAN not in (doc.description or ""):
+		return
+	hari = float(doc.total_leave_days or 0)
+	if hari <= 0:
+		return
+
+	# Pembatalan cuti tidak boleh gagal karena pengembalian saldo: jika gagal, batalkan
+	# perubahan saldo saja dan minta HRD menambah alokasi manual.
+	frappe.db.savepoint("kembalikan_saldo_cuti")
+	try:
+		nama = _kembalikan_saldo_tahunan(doc, hari)
+	except Exception:
+		frappe.db.rollback(save_point="kembalikan_saldo_cuti")
+		frappe.log_error(title=f"Gagal kembalikan saldo cuti {doc.name}")
+		frappe.msgprint(
+			_(
+				"Cuti dibatalkan, tetapi saldo Cuti Tahunan {0} gagal dikembalikan otomatis. "
+				"Tambahkan {1} hari secara manual di Leave Allocation."
+			).format(frappe.bold(doc.employee_name), hari),
+			indicator="orange",
+			title=_("Saldo Belum Dikembalikan"),
+		)
+		return
+
+	doc.add_comment("Info", _("Saldo Cuti Tahunan +{0} hari dikembalikan ({1}).").format(hari, nama))
+	frappe.msgprint(
+		_("Saldo Cuti Tahunan {0} dikembalikan {1} hari.").format(doc.employee_name, hari),
+		indicator="green",
+		alert=True,
+	)
+
+
+def _kembalikan_saldo_tahunan(doc, hari: float) -> str:
+	hari_ini = getdate()
+	nama = frappe.db.get_value(
+		"Leave Allocation",
+		{
+			"employee": doc.employee,
+			"leave_type": CUTI_TAHUNAN,
+			"docstatus": 1,
+			"from_date": ("<=", hari_ini),
+			"to_date": (">=", hari_ini),
+		},
+		"name",
+		order_by="to_date desc",
+	)
+	if nama:
+		# jalur standar HRMS saat HRD menambah "New Leaves Allocated" pada alokasi yang sudah submit:
+		# on_update_after_submit memvalidasi ulang dan membuat Leave Ledger Entry selisihnya
+		alokasi = frappe.get_doc("Leave Allocation", nama)
+		alokasi.new_leaves_allocated = float(alokasi.new_leaves_allocated or 0) + hari
+		alokasi.flags.ignore_permissions = True
+		alokasi.save()
+		alokasi.add_comment(
+			"Info", _("+{0} hari dari pembatalan {1} (cuti migrasi kartu cuti)").format(hari, doc.name)
+		)
+		return nama
+
+	alokasi = frappe.get_doc(
+		{
+			"doctype": "Leave Allocation",
+			"employee": doc.employee,
+			"company": doc.company or frappe.db.get_value("Employee", doc.employee, "company"),
+			"leave_type": CUTI_TAHUNAN,
+			"from_date": hari_ini,
+			"to_date": getdate(f"{hari_ini.year}-12-31"),
+			"new_leaves_allocated": hari,
+			"description": _("Pengembalian saldo dari pembatalan {0}").format(doc.name),
+		}
+	)
+	alokasi.flags.ignore_permissions = True
+	alokasi.insert()
+	alokasi.submit()
+	return alokasi.name
+
+
 # ---------------------------------------------------------------------------
 # Employee
 # ---------------------------------------------------------------------------

@@ -256,6 +256,7 @@ doc_events = {
 		"on_update": "hrms.xsha.approval.notify_hrd_stage",
 		"before_submit": "hrms.xsha.rules.leave_application_before_submit",
 		"on_submit": "hrms.xsha.approval.notify_final_approval",
+		"on_cancel": "hrms.xsha.rules.leave_application_on_cancel",
 	},
 	"Attendance Request": {
 		"validate": "hrms.xsha.approval.attendance_request_validate",
