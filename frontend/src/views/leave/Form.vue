@@ -357,36 +357,40 @@ function cekPendingOff() {
 			const balanceField = formFields.data?.find((field) => field.fieldname === "leave_balance")
 			if (balanceField) balanceField.hidden = true
 
-			let info = __("Saldo PJK tersedia: {0} jam ({1} jam per hari libur)", [
-				data.tersedia,
-				data.jam_per_hari,
-			])
-			if (data.dipesan) {
-				info += " · " + __("{0} jam sedang dipakai pengajuan Pending Off lain", [data.dipesan])
-			}
-			if (!data.hari) {
-				leaveTypeField.xsha_info = info
-				return
-			}
-			if (data.saldo_perdin) {
-				info += " · " + __("Saldo Perdin berlaku: {0} jam", [data.tersedia_perdin])
-			}
-			info += " · " + __("Dibutuhkan {0} jam untuk {1} hari", [data.butuh, data.hari])
-			leaveTypeField.xsha_info = info
-
+			// keterangan saldo mengikuti sumber yang dipilih: PJK / Perdin / Gabungan
 			const sumberField = formFields.data?.find((field) => field.fieldname === "pending_off_sumber")
-			if (sumberField && data.sumber !== "PJK") {
-				sumberField.xsha_info = __("Dipotong: Perdin {0} jam, PJK {1} jam", [data.jam_perdin, data.jam_pjk])
+			const sumber = data.sumber || "PJK"
+			const dipakaiLain = (jam) =>
+				jam ? " " + __("({0} jam sedang dipakai pengajuan Pending Off lain)", [jam]) : ""
+			const infoPjk = __("Saldo PJK tersedia: {0} jam", [data.tersedia]) + dipakaiLain(data.dipesan)
+			const infoPerdin =
+				__("Saldo Perdin berlaku: {0} jam", [data.tersedia_perdin || 0]) + dipakaiLain(data.dipesan_perdin)
+
+			let infoSaldo = infoPjk
+			if (sumber === "Perdin") infoSaldo = infoPerdin
+			if (sumber === "Gabungan") {
+				const total = Math.round((Number(data.tersedia_perdin || 0) + Number(data.tersedia || 0)) * 10) / 10
+				infoSaldo = infoPerdin + " + " + infoPjk + " = " + __("{0} jam", [total])
 			}
-			if (!data.cukup) {
-				const pesan =
-					data.sumber === "Perdin"
+			if (data.hari) {
+				infoSaldo += " · " + __("Dibutuhkan {0} jam untuk {1} hari", [data.butuh, data.hari])
+				if (sumber === "Gabungan") {
+					infoSaldo += " · " + __("Dipotong: Perdin {0} jam, PJK {1} jam", [data.jam_perdin, data.jam_pjk])
+				}
+			}
+
+			const infoField = sumberField || leaveTypeField
+			leaveTypeField.xsha_info = __("Pending Off memotong saldo {0} jam per hari libur", [data.jam_per_hari])
+			if (sumberField) sumberField.xsha_info = infoSaldo
+			else leaveTypeField.xsha_info += " · " + infoSaldo
+
+			if (data.hari && !data.cukup) {
+				infoField.error_message =
+					sumber === "Perdin"
 						? __("Saldo Perdin tidak cukup. Pilih sumber Gabungan atau PJK.")
-						: data.sumber === "Gabungan"
+						: sumber === "Gabungan"
 						? __("Saldo Perdin + PJK tidak cukup, pengajuan Pending Off ini tidak bisa disimpan.")
 						: __("Saldo PJK tidak cukup, pengajuan Pending Off ini tidak bisa disimpan.")
-				if (sumberField && data.sumber !== "PJK") sumberField.error_message = pesan
-				else leaveTypeField.error_message = pesan
 			}
 		},
 		onError() {

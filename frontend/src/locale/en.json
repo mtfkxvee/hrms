@@ -196,5 +196,8 @@
 	"{0} berhasil. Saldo Perdin terpakai {1} jam.": "{0} successful. Used {1} hrs of trip balance.",
 	"{0} gagal!": "{0} failed!",
 	"{0} jam": "{0} hrs",
-	"{0} jam ({1} menit nyata)": "{0} hrs ({1} actual minutes)"
+	"{0} jam ({1} menit nyata)": "{0} hrs ({1} actual minutes)",
+	"({0} jam sedang dipakai pengajuan Pending Off lain)": "({0} hrs held by other Pending Off requests)",
+	"Pending Off memotong saldo {0} jam per hari libur": "Pending Off deducts {0} hrs of balance per day off",
+	"Saldo PJK tersedia: {0} jam": "Available PJK balance: {0} hrs"
 }

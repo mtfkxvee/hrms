@@ -70,6 +70,23 @@
 							</span>
 						</div>
 					</div>
+					<router-link :to="{ name: 'OvertimeRequestFormView' }" v-slot="{ navigate }">
+						<Button @click="navigate" variant="solid" class="w-full py-5 text-base">
+							{{ __("Request Overtime") }}
+						</Button>
+					</router-link>
+					<RequestList
+						:component="markRaw(LemburItem)"
+						:items="myLembur?.data?.slice(0, 5)"
+						:addListButton="true"
+						listButtonRoute="OvertimeRequestListView"
+						:emptyStateMessage="__('You have no overtime requests')"
+					/>
+				</div>
+
+				<!-- X-Sha: Perjalanan Dinas dan saldo perdin -->
+				<div class="flex flex-col gap-3">
+					<div class="text-lg text-gray-800 font-bold">{{ __("Perjalanan Dinas") }}</div>
 					<div v-if="saldoPjk.data?.saldo_perdin || saldoPjk.data?.rincian_perdin?.length" class="flex flex-col bg-white rounded p-4 gap-1">
 						<div class="flex flex-row items-center justify-between">
 							<span class="text-base text-gray-700">{{ __("Saldo Perdin") }}</span>
@@ -89,22 +106,17 @@
 							<span class="shrink-0 font-medium text-green-700">{{ r.sisa }} {{ __("hrs") }}</span>
 						</div>
 					</div>
-					<router-link :to="{ name: 'PerjalananDinasListView' }" v-slot="{ navigate }">
-						<Button @click="navigate" variant="subtle" class="w-full py-5 text-base">
-							{{ __("Riwayat Perjalanan Dinas") }}
-						</Button>
-					</router-link>
-					<router-link :to="{ name: 'OvertimeRequestFormView' }" v-slot="{ navigate }">
+					<router-link :to="{ name: 'PerjalananDinasFormView' }" v-slot="{ navigate }">
 						<Button @click="navigate" variant="solid" class="w-full py-5 text-base">
-							{{ __("Request Overtime") }}
+							{{ __("Ajukan Perjalanan Dinas") }}
 						</Button>
 					</router-link>
 					<RequestList
-						:component="markRaw(LemburItem)"
-						:items="myLembur?.data?.slice(0, 5)"
+						:component="markRaw(PerdinItem)"
+						:items="myPerdin?.data?.slice(0, 5)"
 						:addListButton="true"
-						listButtonRoute="OvertimeRequestListView"
-						:emptyStateMessage="__('You have no overtime requests')"
+						listButtonRoute="PerjalananDinasListView"
+						:emptyStateMessage="__('Belum ada pengajuan perjalanan dinas')"
 					/>
 				</div>
 			</div>
@@ -124,6 +136,8 @@ import RequestList from "@/components/RequestList.vue"
 import AttendanceCalendar from "@/components/AttendanceCalendar.vue"
 import LemburItem from "@/components/LemburItem.vue"
 import { myLembur, saldoPjk } from "@/data/lembur"
+import PerdinItem from "@/components/PerdinItem.vue"
+import { myPerdin } from "@/data/perdin"
 
 import {
 	getShiftDates,
