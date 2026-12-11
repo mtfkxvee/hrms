@@ -146,6 +146,8 @@
 			:disabled="isReadOnly"
 		/>
 
+		<!-- X-SHA: keterangan tambahan di bawah field (mis. sisa PJK untuk Pending Off) -->
+		<p v-if="props.infoMessage" class="text-sm text-gray-700">{{ props.infoMessage }}</p>
 		<ErrorMessage :message="props.errorMessage" />
 	</div>
 </template>
@@ -174,6 +176,7 @@ const props = defineProps({
 		default: false,
 	},
 	errorMessage: String,
+	infoMessage: String,
 	minDate: String,
 	maxDate: String,
 	addSectionPadding: {

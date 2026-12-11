@@ -63,6 +63,8 @@ frappe.ui.form.on("Leave Application", {
 						leave_details = r.message["leave_allocation"];
 					}
 					lwps = r.message["lwps"];
+					// X-SHA: Pending Off tidak butuh alokasi (memotong saldo PJK)
+					lwps = (lwps || []).concat(r.message["pending_off"] || []);
 				},
 			});
 

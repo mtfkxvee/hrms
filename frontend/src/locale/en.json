@@ -100,5 +100,10 @@
 	"Lembur": "Overtime",
 	"Manual HRD": "Manual (HR)",
 	"Pembatalan PJK": "PJK Cancellation",
-	"Pengambilan PJK": "PJK Taken"
+	"Pengambilan PJK": "PJK Taken",
+	"Saldo PJK tersedia: {0} jam ({1} jam per hari libur)": "Available PJK balance: {0} hrs ({1} hrs per day off)",
+	"{0} jam sedang dipakai pengajuan Pending Off lain": "{0} hrs are held by other Pending Off requests",
+	"Dibutuhkan {0} jam untuk {1} hari": "{0} hrs needed for {1} day(s)",
+	"Saldo PJK tidak cukup, pengajuan Pending Off ini tidak bisa disimpan.": "Not enough PJK balance, this Pending Off request cannot be saved.",
+	"Pending Off": "Pending Off"
 }

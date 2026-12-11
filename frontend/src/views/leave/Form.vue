@@ -110,6 +110,21 @@ watch(
 	(half_day) => setHalfDayDate(half_day)
 )
 
+// X-SHA: Pending Off = libur yang memotong saldo PJK 9 jam per hari (bukan jatah cuti).
+// Saat jenis ini dipilih, tampilkan sisa PJK dan apakah cukup. Server tetap menolak simpan
+// kalau saldo kurang (hrms/xsha/pending_off.py).
+watch(
+	() => [
+		leaveApplication.value.leave_type,
+		leaveApplication.value.from_date,
+		leaveApplication.value.to_date,
+		leaveApplication.value.half_day,
+		leaveApplication.value.half_day_date,
+		leaveApplication.value.docstatus,
+	],
+	() => cekPendingOff()
+)
+
 watch(
 	() => leaveApplication.value.half_day && leaveApplication.value.half_day_date,
 	() => setTotalLeaveDays()
@@ -282,6 +297,65 @@ function setLeaveTypes(data) {
 		label: leave_type,
 		value: leave_type,
 	}))
+}
+
+let pendingOffSeq = 0
+function cekPendingOff() {
+	const doc = leaveApplication.value
+	const leaveTypeField = formFields.data?.find((field) => field.fieldname === "leave_type")
+	if (!leaveTypeField) return
+
+	const seq = ++pendingOffSeq
+	const reset = () => {
+		leaveTypeField.xsha_info = ""
+		leaveTypeField.error_message = ""
+	}
+	// sudah diputuskan: saldo sudah dipotong / tidak berlaku lagi
+	if (!doc.leave_type || (doc.docstatus && doc.docstatus !== 0)) return reset()
+
+	createResource({
+		url: "hrms.xsha.pending_off.cek_saldo",
+		params: {
+			employee: currEmployee.value,
+			leave_type: doc.leave_type,
+			from_date: doc.from_date,
+			to_date: doc.to_date,
+			half_day: doc.half_day ? 1 : 0,
+			half_day_date: doc.half_day ? doc.half_day_date : null,
+			name: props.id || null,
+		},
+		auto: true,
+		onSuccess(data) {
+			if (seq !== pendingOffSeq) return
+			reset()
+			if (!data?.pending_off) return
+
+			const balanceField = formFields.data?.find((field) => field.fieldname === "leave_balance")
+			if (balanceField) balanceField.hidden = true
+
+			let info = __("Saldo PJK tersedia: {0} jam ({1} jam per hari libur)", [
+				data.tersedia,
+				data.jam_per_hari,
+			])
+			if (data.dipesan) {
+				info += " · " + __("{0} jam sedang dipakai pengajuan Pending Off lain", [data.dipesan])
+			}
+			if (!data.hari) {
+				leaveTypeField.xsha_info = info
+				return
+			}
+			info += " · " + __("Dibutuhkan {0} jam untuk {1} hari", [data.butuh, data.hari])
+			leaveTypeField.xsha_info = info
+			if (!data.cukup) {
+				leaveTypeField.error_message = __(
+					"Saldo PJK tidak cukup, pengajuan Pending Off ini tidak bisa disimpan."
+				)
+			}
+		},
+		onError() {
+			if (seq === pendingOffSeq) reset()
+		},
+	})
 }
 
 function areValuesSet() {

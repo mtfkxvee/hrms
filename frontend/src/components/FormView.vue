@@ -104,6 +104,7 @@
 									:reqd="Boolean(field.reqd)"
 									:hidden="Boolean(field.hidden)"
 									:errorMessage="field.error_message"
+									:infoMessage="field.xsha_info"
 									:minDate="field.minDate"
 									:maxDate="field.maxDate"
 									:addSectionPadding="fieldList[0].name !== field.name"
@@ -145,6 +146,7 @@
 						:reqd="Boolean(field.reqd)"
 						:hidden="Boolean(field.hidden)"
 						:errorMessage="field.error_message"
+						:infoMessage="field.xsha_info"
 						:minDate="field.minDate"
 						:maxDate="field.maxDate"
 					/>

@@ -518,6 +518,11 @@ def get_leave_types(employee: str, date: str) -> list:
 	leave_details = get_leave_details(employee, date)
 	leave_types = list(leave_details["leave_allocation"].keys()) + leave_details["lwps"]
 
+	# X-SHA: Pending Off tidak butuh alokasi cuti (memotong saldo PJK)
+	from hrms.xsha.pending_off import pending_off_types
+
+	leave_types += [lt for lt in pending_off_types() if lt not in leave_types]
+
 	return leave_types
 
 

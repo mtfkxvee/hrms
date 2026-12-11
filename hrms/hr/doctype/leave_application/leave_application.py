@@ -419,7 +419,10 @@ class LeaveApplication(Document, PWANotificationsMixin):
 					)
 				)
 
-			if not is_lwp(self.leave_type):
+			# X-SHA: Pending Off tidak memakai jatah cuti; saldo PJK dicek di hrms/xsha/pending_off.py
+			from hrms.xsha.pending_off import is_pending_off
+
+			if not is_lwp(self.leave_type) and not is_pending_off(self.leave_type):
 				leave_balance = get_leave_balance_on(
 					self.employee,
 					self.leave_type,
@@ -733,6 +736,12 @@ class LeaveApplication(Document, PWANotificationsMixin):
 		if self.status != "Approved" and submit:
 			return
 
+		# X-SHA: Pending Off memotong saldo PJK, bukan jatah cuti (tanpa Leave Ledger Entry)
+		from hrms.xsha.pending_off import is_pending_off
+
+		if is_pending_off(self.leave_type):
+			return
+
 		expiry_date = get_allocation_expiry_for_cf_leaves(
 			self.employee, self.leave_type, self.to_date, self.from_date
 		)
@@ -964,10 +973,14 @@ def get_leave_details(employee, date, for_salary_slip=False):
 	# is used in set query
 	lwp = frappe.get_list("Leave Type", filters={"is_lwp": 1}, pluck="name")
 
+	# X-SHA: Pending Off boleh dipilih tanpa alokasi (memotong saldo PJK)
+	from hrms.xsha.pending_off import pending_off_types
+
 	return {
 		"leave_allocation": leave_allocation,
 		"leave_approver": get_leave_approver(employee),
 		"lwps": lwp,
+		"pending_off": pending_off_types(),
 	}
 
 

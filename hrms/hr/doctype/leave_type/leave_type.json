@@ -18,6 +18,7 @@
   "is_ppl",
   "fraction_of_daily_salary_per_leave",
   "is_optional_leave",
+  "is_pending_off",
   "allow_negative",
   "allow_over_allocation",
   "include_holiday",
@@ -94,6 +95,13 @@
    "fieldname": "is_optional_leave",
    "fieldtype": "Check",
    "label": "Is Optional Leave"
+  },
+  {
+   "default": "0",
+   "description": "X-Sha: libur yang memotong saldo PJK 9 jam per hari, tanpa jatah cuti. Saldo PJK harus cukup saat pengajuan disimpan.",
+   "fieldname": "is_pending_off",
+   "fieldtype": "Check",
+   "label": "Pending Off (Potong Saldo PJK)"
   },
   {
    "default": "0",
@@ -235,7 +243,7 @@
  "icon": "fa fa-flag",
  "idx": 1,
  "links": [],
- "modified": "2024-12-18 19:51:44.162375",
+ "modified": "2026-12-11 10:00:00.000000",
  "modified_by": "Administrator",
  "module": "HR",
  "name": "Leave Type",
