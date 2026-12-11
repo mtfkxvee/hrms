@@ -830,17 +830,27 @@ def get_saldo_pjk_saya() -> dict:
 	if not employee:
 		return {"saldo": 0, "rencana": 0, "batas": SALDO_PJK_MAKS, "jadwal": [], "riwayat": []}
 	hasil = get_saldo_pjk(employee)
+	meta_riwayat = frappe.get_meta("PJK Balance History") if frappe.db.table_exists("PJK Balance History") else None
 	hasil["riwayat"] = (
 		frappe.get_all(
 			"PJK Balance History",
 			filters={"parenttype": "PJK Balance", "parent": employee},
-			fields=["waktu", "sumber", "perubahan", "keterangan"],
+			fields=["waktu", "sumber", "perubahan", "keterangan"] + (["jenis"] if meta_riwayat.has_field("jenis") else []),
 			order_by="waktu desc, idx desc",
-			limit=5,
+			limit=8,
 		)
-		if frappe.db.table_exists("PJK Balance History")
+		if meta_riwayat
 		else []
 	)
+	# X-Sha: saldo perjalanan dinas (hangus 1 bulan setelah perdin selesai), hrms/xsha/perdin.py
+	from hrms.hr.doctype.pjk_balance.pjk_balance import rincian_perdin
+
+	rincian = rincian_perdin(employee)
+	hasil["saldo_perdin"] = flt(sum(flt(r.sisa) for r in rincian), 1)
+	hasil["rincian_perdin"] = [
+		{"perjalanan_dinas": r.perjalanan_dinas, "sisa": flt(r.sisa, 1), "berlaku_sampai": str(r.berlaku_sampai)}
+		for r in rincian
+	]
 	return hasil
 
 

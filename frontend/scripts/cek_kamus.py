@@ -27,7 +27,7 @@ DOCTYPES = [
 	"Attendance Request", "Employee Advance", "Employee Checkin", "Expense Claim", "Expense Claim Detail",
 	"Expense Taxes and Charges", "Expense Claim Advance", "Leave Application", "Overtime Request",
 	"Salary Slip", "Salary Detail", "Shift Assignment", "Shift Request", "Employee", "PJK Balance",
-	"PJK Balance History",
+	"PJK Balance History", "Perjalanan Dinas",
 ]
 # bukan teks tampilan (kunci/peran internal)
 ABAIKAN = {"saya", "tim", "ya", "tidak"}

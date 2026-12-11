@@ -23,12 +23,14 @@ import { myAttendanceRequests, myShiftRequests, teamShiftRequests, teamAttendanc
 import { myClaims, teamClaims } from "@/data/claims"
 import { myLeaves, teamLeaves } from "@/data/leaves"
 import { myLembur, teamLembur } from "@/data/lembur"
+import { myPerdin, teamPerdin, perdinAktif } from "@/data/perdin"
 
 import AttendanceRequestItem from "@/components/AttendanceRequestItem.vue"
 import ExpenseClaimItem from "@/components/ExpenseClaimItem.vue"
 import LeaveRequestItem from "@/components/LeaveRequestItem.vue"
 import ShiftRequestItem from "@/components/ShiftRequestItem.vue"
 import LemburItem from "@/components/LemburItem.vue"
+import PerdinItem from "@/components/PerdinItem.vue"
 
 import { useListUpdate } from "@/composables/realtime"
 
@@ -38,15 +40,15 @@ const socket = inject("$socket")
 const TAB_BUTTONS = ["My Requests", "Team Requests"] // __("My Requests"), __("Team Requests")
 
 const myRequests = computed(() =>
-	updateRequestDetails(myLeaves, myClaims, myShiftRequests, myAttendanceRequests, myLembur)
+	updateRequestDetails(myLeaves, myClaims, myShiftRequests, myAttendanceRequests, myLembur, myPerdin)
 )
 
 const teamRequests = computed(() =>
-	updateRequestDetails(teamLeaves, teamClaims, teamShiftRequests, teamAttendanceRequests, teamLembur)
+	updateRequestDetails(teamLeaves, teamClaims, teamShiftRequests, teamAttendanceRequests, teamLembur, teamPerdin)
 )
 
-function updateRequestDetails(leaves, claims, shiftRequests, attendanceRequests, lembur) {
-	const requests = [leaves, claims, shiftRequests, attendanceRequests, lembur].reduce(
+function updateRequestDetails(leaves, claims, shiftRequests, attendanceRequests, lembur, perdin) {
+	const requests = [leaves, claims, shiftRequests, attendanceRequests, lembur, perdin].reduce(
 		(acc, resource) => acc.concat(resource?.data || []),
 		[]
 	)
@@ -57,6 +59,7 @@ function updateRequestDetails(leaves, claims, shiftRequests, attendanceRequests,
 		"Shift Request": ShiftRequestItem,
 		"Attendance Request": AttendanceRequestItem,
 		"Overtime Request": LemburItem,
+		"Perjalanan Dinas": PerdinItem,
 	}
 	requests.forEach((request) => {
 		request.component = markRaw(componentMap[request.doctype])
@@ -82,6 +85,11 @@ onMounted(() => {
 	useListUpdate(socket, "Overtime Request", () => {
 		myLembur.reload()
 		teamLembur.reload()
+	})
+	useListUpdate(socket, "Perjalanan Dinas", () => {
+		myPerdin.reload()
+		teamPerdin.reload()
+		perdinAktif.reload()
 	})
 })
 </script>

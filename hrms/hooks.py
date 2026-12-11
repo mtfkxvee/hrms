@@ -147,10 +147,13 @@ before_app_uninstall = "hrms.setup.before_app_uninstall"
 # X-Sha: pengajuan lembur hanya terlihat oleh pemohon, atasannya, dan HRD (hrms/xsha/lembur.py)
 permission_query_conditions = {
 	"Overtime Request": "hrms.xsha.lembur.get_permission_query_conditions",
+	# X-Sha: perjalanan dinas hanya terlihat oleh pemohon dan HR (hrms/xsha/perdin.py)
+	"Perjalanan Dinas": "hrms.xsha.perdin.get_permission_query_conditions",
 }
 
 has_permission = {
 	"Overtime Request": "hrms.xsha.lembur.has_permission",
+	"Perjalanan Dinas": "hrms.xsha.perdin.has_permission",
 }
 
 has_upload_permission = {"Employee": "erpnext.setup.doctype.employee.employee.has_upload_permission"}
@@ -281,6 +284,8 @@ doc_events = {
 	"PWA Notification": {"before_insert": "hrms.xsha.approval.pwa_notification_before_insert"},
 	# X-Sha: pulang lebih awal karena PJK lembur tidak dihitung pulang cepat
 	"Attendance": {
+		# X-Sha: Absent (tidak check-in) di tanggal yang tertutup perjalanan dinas jadi status Perdin
+		"before_validate": "hrms.xsha.perdin.attendance_before_validate",
 		"before_submit": "hrms.xsha.lembur.attendance_before_submit",
 		"on_submit": "hrms.xsha.lembur.attendance_on_submit",
 	},
@@ -298,6 +303,7 @@ scheduler_events = {
 	],
 	"hourly": [
 		"hrms.hr.doctype.daily_work_summary_group.daily_work_summary_group.trigger_emails",
+		"hrms.xsha.perdin.sinkron_perdin_berjalan",
 	],
 	"hourly_long": [
 		"hrms.hr.doctype.shift_type.shift_type.update_last_sync_of_checkin",
@@ -312,6 +318,7 @@ scheduler_events = {
 		"hrms.hr.doctype.job_opening.job_opening.close_expired_job_openings",
 		"hrms.xsha.reminders.send_pending_approval_digest",
 		"hrms.xsha.cuti_tahunan.jalankan",
+		"hrms.hr.doctype.pjk_balance.pjk_balance.hanguskan_saldo_perdin",
 	],
 	"daily_long": [
 		"hrms.hr.doctype.leave_ledger_entry.leave_ledger_entry.process_expired_allocation",

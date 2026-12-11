@@ -406,7 +406,11 @@ function toastSukses(actionLabel, data, pjkDisetujui = 0) {
 	}
 	toast({
 		title: __("Success"),
-		text: data?.pjk_jam
+		text: data?.perdin_jam
+			? data.pjk_jam > data.perdin_jam
+				? __("{0} berhasil. Saldo Perdin terpakai {1} jam dan PJK {2} jam.", [actionLabel, jamPjk(data.perdin_jam), jamPjk(data.pjk_jam - data.perdin_jam)])
+				: __("{0} berhasil. Saldo Perdin terpakai {1} jam.", [actionLabel, jamPjk(data.perdin_jam)])
+			: data?.pjk_jam
 			? __("{0} berhasil. Saldo PJK terpakai {1} jam.", [actionLabel, jamPjk(data.pjk_jam)])
 			: __("{0} successful!", [actionLabel]),
 		icon: "check-circle",
@@ -438,11 +442,28 @@ async function tanyaPjk(t) {
 		telat
 			? __("Kamu terlambat {0}.", [t.label_menit])
 			: __("Kamu pulang {0} lebih awal.", [t.label_menit]),
-		telat
-			? __("Apakah kamu akan menggunakan saldo PJK {0} jam untuk keterlambatan ini?", [t.jam])
-			: __("Apakah kamu akan menggunakan saldo PJK {0} jam untuk pulang lebih awal?", [t.jam]),
-		__("Saldo PJK: {0} jam", [jamPjk(t.saldo)]),
 	]
+	// X-Sha perdin: saldo perdin (bisa hangus) dihabiskan dulu, sisanya dari PJK
+	const jamPerdin = Number(t.perdin_jam || 0)
+	if (jamPerdin > 0) {
+		const sumber =
+			jamPerdin >= t.jam
+				? __("saldo Perdin {0} jam", [jamPjk(t.jam)])
+				: __("saldo Perdin {0} jam + PJK {1} jam", [jamPjk(jamPerdin), jamPjk(t.pjk_jam_saldo)])
+		baris.push(
+			telat
+				? __("Apakah kamu akan menggunakan {0} untuk keterlambatan ini?", [sumber])
+				: __("Apakah kamu akan menggunakan {0} untuk pulang lebih awal?", [sumber]),
+			__("Saldo Perdin: {0} jam, Saldo PJK: {1} jam", [jamPjk(t.saldo_perdin), jamPjk(t.saldo)])
+		)
+	} else {
+		baris.push(
+			telat
+				? __("Apakah kamu akan menggunakan saldo PJK {0} jam untuk keterlambatan ini?", [t.jam])
+				: __("Apakah kamu akan menggunakan saldo PJK {0} jam untuk pulang lebih awal?", [t.jam]),
+			__("Saldo PJK: {0} jam", [jamPjk(t.saldo)])
+		)
+	}
 	if (t.tetap_menit) {
 		baris.push(
 			telat
@@ -457,7 +478,7 @@ async function tanyaPjk(t) {
 		backdropDismiss: false,
 		buttons: [
 			{ text: __("Tidak"), role: "tidak" },
-			{ text: __("Ya, pakai PJK"), role: "ya" },
+			{ text: jamPerdin > 0 ? __("Ya, pakai saldo") : __("Ya, pakai PJK"), role: "ya" },
 		],
 	})
 	await alert.present()

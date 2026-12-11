@@ -26,6 +26,7 @@ status_map = {
 	"Half Day/Other Half Absent": "HD/A",
 	"Half Day/Other Half Present": "HD/P",
 	"Work From Home": "WFH",
+	"Perdin": "PD",  # X-Sha: perjalanan dinas
 	"On Leave": "L",
 	"Holiday": "H",
 	"Weekly Off": "WO",
@@ -525,7 +526,7 @@ def get_attendance_summary_and_days(employee: str, filters: Filters) -> tuple[di
 
 	present_case = (
 		frappe.qb.terms.Case()
-		.when(((Attendance.status == "Present") | (Attendance.status == "Work From Home")), 1)
+		.when(((Attendance.status == "Present") | (Attendance.status == "Work From Home") | (Attendance.status == "Perdin")), 1)
 		.else_(0)
 	)
 	sum_present = Sum(present_case).as_("total_present")
@@ -715,7 +716,7 @@ def get_chart_data(attendance_map: dict, filters: Filters) -> dict:
 					break
 				elif attendance_on_day == "Absent":
 					total_absent_on_day += 1
-				elif attendance_on_day in ["Present", "Work From Home"]:
+				elif attendance_on_day in ["Present", "Work From Home", "Perdin"]:
 					total_present_on_day += 1
 				elif attendance_on_day == "Half Day":
 					total_present_on_day += 0.5

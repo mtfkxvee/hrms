@@ -1,0 +1,377 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "PD-.YYYY.-.#####",
+ "creation": "2026-12-11 12:00:00.000000",
+ "description": "Pengajuan perjalanan dinas. Disetujui HRD; Mulai/Selesai Perdin dari X-PEOPLE; sisa jam (dikurangi 9 jam per 24 jam) masuk saldo perdin di PJK Balance, berlaku 1 bulan.",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "employee",
+  "employee_name",
+  "branch",
+  "department",
+  "company",
+  "column_break_status",
+  "status",
+  "section_rencana",
+  "tujuan",
+  "keperluan",
+  "column_break_rencana",
+  "rencana_berangkat",
+  "perkiraan_pulang",
+  "catatan",
+  "section_persetujuan",
+  "disetujui_hrd_oleh",
+  "disetujui_hrd_pada",
+  "alasan_penolakan",
+  "section_realisasi",
+  "mulai_perdin",
+  "mulai_latitude",
+  "mulai_longitude",
+  "foto_mulai",
+  "column_break_realisasi",
+  "selesai_perdin",
+  "selesai_latitude",
+  "selesai_longitude",
+  "foto_selesai",
+  "selesai_diisi_manual",
+  "section_saldo",
+  "menit_realisasi",
+  "jam_perdin",
+  "jam_potongan",
+  "column_break_saldo",
+  "jam_saldo",
+  "berlaku_sampai",
+  "tanggal_absensi"
+ ],
+ "fields": [
+  {
+   "fieldname": "employee",
+   "fieldtype": "Link",
+   "label": "Karyawan",
+   "options": "Employee",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "employee_name",
+   "fieldtype": "Data",
+   "label": "Nama Karyawan",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "branch",
+   "fieldtype": "Link",
+   "label": "Cabang",
+   "options": "Branch",
+   "read_only": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "department",
+   "fieldtype": "Link",
+   "label": "Departemen",
+   "options": "Department",
+   "read_only": 1
+  },
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "label": "Company",
+   "options": "Company",
+   "read_only": 1,
+   "hidden": 1
+  },
+  {
+   "fieldname": "column_break_status",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Pending HR\nApproved\nIn Progress\nCompleted\nRejected\nCancelled",
+   "default": "Pending HR",
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "section_rencana",
+   "fieldtype": "Section Break",
+   "label": "Rencana"
+  },
+  {
+   "fieldname": "tujuan",
+   "fieldtype": "Data",
+   "label": "Tujuan",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "keperluan",
+   "fieldtype": "Small Text",
+   "label": "Keperluan",
+   "reqd": 1
+  },
+  {
+   "fieldname": "column_break_rencana",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "rencana_berangkat",
+   "fieldtype": "Datetime",
+   "label": "Rencana Berangkat",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "perkiraan_pulang",
+   "fieldtype": "Datetime",
+   "label": "Perkiraan Pulang",
+   "reqd": 1,
+   "description": "Perkiraan saja. Saldo dihitung dari jam nyata Mulai dan Selesai Perdin."
+  },
+  {
+   "fieldname": "catatan",
+   "fieldtype": "Small Text",
+   "label": "Catatan"
+  },
+  {
+   "fieldname": "section_persetujuan",
+   "fieldtype": "Section Break",
+   "label": "Persetujuan HRD",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "disetujui_hrd_oleh",
+   "fieldtype": "Link",
+   "label": "Disetujui HRD Oleh",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "disetujui_hrd_pada",
+   "fieldtype": "Datetime",
+   "label": "Disetujui HRD Pada",
+   "read_only": 1
+  },
+  {
+   "fieldname": "alasan_penolakan",
+   "fieldtype": "Small Text",
+   "label": "Alasan Penolakan",
+   "read_only": 1
+  },
+  {
+   "fieldname": "section_realisasi",
+   "fieldtype": "Section Break",
+   "label": "Realisasi",
+   "depends_on": "eval:doc.mulai_perdin"
+  },
+  {
+   "fieldname": "mulai_perdin",
+   "fieldtype": "Datetime",
+   "label": "Mulai Perdin",
+   "read_only": 1
+  },
+  {
+   "fieldname": "mulai_latitude",
+   "fieldtype": "Float",
+   "label": "Latitude Mulai",
+   "read_only": 1,
+   "precision": "6"
+  },
+  {
+   "fieldname": "mulai_longitude",
+   "fieldtype": "Float",
+   "label": "Longitude Mulai",
+   "read_only": 1,
+   "precision": "6"
+  },
+  {
+   "fieldname": "foto_mulai",
+   "fieldtype": "Attach Image",
+   "label": "Foto Mulai",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_realisasi",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "selesai_perdin",
+   "fieldtype": "Datetime",
+   "label": "Selesai Perdin",
+   "read_only": 1
+  },
+  {
+   "fieldname": "selesai_latitude",
+   "fieldtype": "Float",
+   "label": "Latitude Selesai",
+   "read_only": 1,
+   "precision": "6"
+  },
+  {
+   "fieldname": "selesai_longitude",
+   "fieldtype": "Float",
+   "label": "Longitude Selesai",
+   "read_only": 1,
+   "precision": "6"
+  },
+  {
+   "fieldname": "foto_selesai",
+   "fieldtype": "Attach Image",
+   "label": "Foto Selesai",
+   "read_only": 1
+  },
+  {
+   "fieldname": "selesai_diisi_manual",
+   "fieldtype": "Check",
+   "label": "Jam Diisi Manual HRD",
+   "read_only": 1
+  },
+  {
+   "fieldname": "section_saldo",
+   "fieldtype": "Section Break",
+   "label": "Saldo Perdin",
+   "depends_on": "eval:doc.status=='Completed'"
+  },
+  {
+   "fieldname": "menit_realisasi",
+   "fieldtype": "Int",
+   "label": "Menit Nyata",
+   "read_only": 1
+  },
+  {
+   "fieldname": "jam_perdin",
+   "fieldtype": "Int",
+   "label": "Jam Perdin (dibulatkan)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "jam_potongan",
+   "fieldtype": "Float",
+   "label": "Potongan Jam Kerja",
+   "read_only": 1,
+   "precision": "1",
+   "description": "9 jam tiap 24 jam perdin."
+  },
+  {
+   "fieldname": "column_break_saldo",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "jam_saldo",
+   "fieldtype": "Float",
+   "label": "Masuk Saldo Perdin (jam)",
+   "read_only": 1,
+   "precision": "1",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "berlaku_sampai",
+   "fieldtype": "Date",
+   "label": "Saldo Berlaku Sampai",
+   "read_only": 1
+  },
+  {
+   "fieldname": "tanggal_absensi",
+   "fieldtype": "Small Text",
+   "label": "Tanggal Absensi Perdin",
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "is_submittable": 0,
+ "links": [],
+ "modified": "2026-12-11 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "HR",
+ "name": "Perjalanan Dinas",
+ "naming_rule": "Expression (old style)",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "Employee",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "export": 1,
+   "create": 1,
+   "write": 1
+  },
+  {
+   "role": "HR User",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "export": 1,
+   "create": 1,
+   "write": 1
+  },
+  {
+   "role": "HR Manager",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "export": 1,
+   "create": 1,
+   "write": 1,
+   "delete": 1
+  },
+  {
+   "role": "HRD",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "export": 1,
+   "create": 1,
+   "write": 1
+  },
+  {
+   "role": "System Manager",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "export": 1,
+   "create": 1,
+   "write": 1,
+   "delete": 1
+  }
+ ],
+ "sort_field": "rencana_berangkat",
+ "sort_order": "DESC",
+ "states": [
+  {
+   "title": "Pending HR",
+   "color": "Orange"
+  },
+  {
+   "title": "Approved",
+   "color": "Blue"
+  },
+  {
+   "title": "In Progress",
+   "color": "Cyan"
+  },
+  {
+   "title": "Completed",
+   "color": "Green"
+  },
+  {
+   "title": "Rejected",
+   "color": "Red"
+  },
+  {
+   "title": "Cancelled",
+   "color": "Gray"
+  }
+ ],
+ "title_field": "employee_name",
+ "track_changes": 1
+}

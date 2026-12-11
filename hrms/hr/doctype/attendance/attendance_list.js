@@ -8,6 +8,9 @@ frappe.listview_settings["Attendance"] = {
 			return [__(doc.status), "red", "status,=," + doc.status];
 		} else if (doc.status == "Half Day") {
 			return [__(doc.status), "orange", "status,=," + doc.status];
+		} else if (doc.status == "Perdin") {
+			// X-Sha: perjalanan dinas
+			return [__(doc.status), "purple", "status,=," + doc.status];
 		}
 	},
 	onload: function (list_view) {

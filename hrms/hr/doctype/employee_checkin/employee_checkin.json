@@ -16,6 +16,7 @@
   "skip_auto_attendance",
   "attendance",
   "pjk_jam",
+  "perdin_jam",
   "location_section",
   "latitude",
   "column_break_yqpi",
@@ -106,6 +107,15 @@
    "read_only": 1
   },
   {
+   "fieldtype": "Float",
+   "no_copy": 1,
+   "precision": "1",
+   "read_only": 1,
+   "fieldname": "perdin_jam",
+   "label": "Saldo Perdin Dipakai (jam)",
+   "description": "Bagian dari Jam PJK yang diambil dari saldo perdin (dipakai lebih dulu). Diisi sistem."
+  },
+  {
    "fieldname": "shift_start",
    "fieldtype": "Datetime",
    "hidden": 1,
@@ -187,7 +197,7 @@
   }
  ],
  "links": [],
- "modified": "2026-11-25 17:00:00.000000",
+ "modified": "2026-12-11 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "HR",
  "name": "Employee Checkin",

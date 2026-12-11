@@ -3,7 +3,7 @@
  "allow_rename": 0,
  "autoname": "field:employee",
  "creation": "2026-11-25 16:00:00.000000",
- "description": "Saldo PJK per karyawan. HRD bisa menambah/mengurangi kapan saja (isi Keterangan); sistem menambah dari lembur PJK yang selesai.",
+ "description": "Saldo PJK dan saldo Perdin per karyawan. HRD bisa menambah/mengurangi kapan saja (isi Keterangan); sistem menambah dari lembur PJK dan perjalanan dinas yang selesai.",
  "doctype": "DocType",
  "editable_grid": 0,
  "engine": "InnoDB",
@@ -16,6 +16,9 @@
   "column_break_1",
   "saldo",
   "keterangan_perubahan",
+  "section_perdin",
+  "saldo_perdin",
+  "rincian_perdin",
   "section_riwayat",
   "riwayat"
  ],
@@ -89,6 +92,28 @@
    "description": "Wajib diisi saat mengubah saldo, misal: saldo awal, koreksi, PJK diambil tgl ..."
   },
   {
+   "fieldname": "section_perdin",
+   "fieldtype": "Section Break",
+   "label": "Saldo Perdin"
+  },
+  {
+   "fieldname": "saldo_perdin",
+   "fieldtype": "Float",
+   "label": "Saldo Perdin (jam)",
+   "precision": "1",
+   "default": "0",
+   "read_only": 1,
+   "in_list_view": 1,
+   "description": "Jumlah sisa saldo perdin yang masih berlaku. Tiap perdin berlaku 1 bulan setelah selesai, lalu sisanya hangus."
+  },
+  {
+   "fieldname": "rincian_perdin",
+   "fieldtype": "Table",
+   "label": "Rincian Saldo Perdin",
+   "options": "PJK Balance Perdin",
+   "description": "Koreksi manual: ubah Sisa (atau tambah baris) lalu isi Keterangan Perubahan. Dipakai dari yang paling cepat hangus."
+  },
+  {
    "fieldname": "section_riwayat",
    "fieldtype": "Section Break",
    "label": "Riwayat"
@@ -104,17 +129,51 @@
  "index_web_pages_for_search": 0,
  "is_submittable": 0,
  "links": [],
- "modified": "2026-11-25 16:00:00.000000",
+ "modified": "2026-12-11 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "HR",
  "name": "PJK Balance",
  "naming_rule": "By fieldname",
  "owner": "Administrator",
  "permissions": [
-  {"role": "HR User", "read": 1, "report": 1, "print": 1, "export": 1},
-  {"role": "HR Manager", "read": 1, "report": 1, "print": 1, "export": 1, "import": 1, "create": 1, "write": 1},
-  {"role": "HRD", "read": 1, "report": 1, "print": 1, "export": 1, "import": 1, "create": 1, "write": 1},
-  {"role": "System Manager", "read": 1, "report": 1, "print": 1, "export": 1, "import": 1, "create": 1, "write": 1, "delete": 1}
+  {
+   "role": "HR User",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "export": 1
+  },
+  {
+   "role": "HR Manager",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "export": 1,
+   "import": 1,
+   "create": 1,
+   "write": 1
+  },
+  {
+   "role": "HRD",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "export": 1,
+   "import": 1,
+   "create": 1,
+   "write": 1
+  },
+  {
+   "role": "System Manager",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "export": 1,
+   "import": 1,
+   "create": 1,
+   "write": 1,
+   "delete": 1
+  }
  ],
  "sort_field": "modified",
  "sort_order": "DESC",

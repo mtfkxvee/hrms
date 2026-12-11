@@ -7,6 +7,7 @@ import claimRoutes from "./claims"
 import employeeAdvanceRoutes from "./advances"
 import salarySlipRoutes from "./salary_slips"
 import lemburRoutes from "./lembur"
+import perdinRoutes from "./perdin"
 
 const routes = [
 	{
@@ -84,6 +85,7 @@ const routes = [
 	...employeeAdvanceRoutes,
 	...salarySlipRoutes,
 	...lemburRoutes,
+	...perdinRoutes,
 ]
 
 const router = createRouter({

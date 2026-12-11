@@ -64,12 +64,36 @@
 							:key="i"
 							class="flex flex-row justify-between gap-2 text-xs text-gray-600"
 						>
-							<span class="truncate">{{ dayjs(r.waktu).format("D MMM") }} &middot; {{ r.keterangan || r.sumber }}</span>
+							<span class="truncate">{{ dayjs(r.waktu).format("D MMM") }} &middot; <template v-if="r.jenis === 'Perdin'">[{{ __("Perdin") }}] </template>{{ r.keterangan || r.sumber }}</span>
 							<span class="shrink-0 font-medium" :class="r.perubahan < 0 ? 'text-red-600' : 'text-green-700'">
 								{{ (r.perubahan > 0 ? "+" : "") + r.perubahan }} {{ __("hrs") }}
 							</span>
 						</div>
 					</div>
+					<div v-if="saldoPjk.data?.saldo_perdin || saldoPjk.data?.rincian_perdin?.length" class="flex flex-col bg-white rounded p-4 gap-1">
+						<div class="flex flex-row items-center justify-between">
+							<span class="text-base text-gray-700">{{ __("Saldo Perdin") }}</span>
+							<span class="text-base font-semibold text-gray-900">
+								{{ __("{0} hrs", [saldoPjk.data?.saldo_perdin || 0]) }}
+							</span>
+						</div>
+						<div class="text-xs text-gray-500">
+							{{ __("Saldo perdin dipakai lebih dulu dari PJK dan hangus 1 bulan setelah perdin selesai.") }}
+						</div>
+						<div
+							v-for="(r, i) in saldoPjk.data?.rincian_perdin || []"
+							:key="i"
+							class="flex flex-row justify-between gap-2 text-xs text-gray-600"
+						>
+							<span class="truncate">{{ r.perjalanan_dinas }} &middot; {{ __("berlaku s.d. {0}", [dayjs(r.berlaku_sampai).format("D MMM YYYY")]) }}</span>
+							<span class="shrink-0 font-medium text-green-700">{{ r.sisa }} {{ __("hrs") }}</span>
+						</div>
+					</div>
+					<router-link :to="{ name: 'PerjalananDinasListView' }" v-slot="{ navigate }">
+						<Button @click="navigate" variant="subtle" class="w-full py-5 text-base">
+							{{ __("Riwayat Perjalanan Dinas") }}
+						</Button>
+					</router-link>
 					<router-link :to="{ name: 'OvertimeRequestFormView' }" v-slot="{ navigate }">
 						<Button @click="navigate" variant="solid" class="w-full py-5 text-base">
 							{{ __("Request Overtime") }}

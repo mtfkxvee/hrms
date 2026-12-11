@@ -49,6 +49,8 @@ const formFields = createResource({
 
 		return fields.map((field) => {
 			if (field.fieldname === "half_day_date") field.hidden = true
+			// X-SHA perdin: sumber saldo hanya untuk Pending Off (diatur cekPendingOff)
+			if (PENDING_OFF_FIELDS.includes(field.fieldname)) field.hidden = true
 
 			if (field.fieldname === "posting_date") field.default = today
 
@@ -121,6 +123,7 @@ watch(
 		leaveApplication.value.half_day,
 		leaveApplication.value.half_day_date,
 		leaveApplication.value.docstatus,
+		leaveApplication.value.pending_off_sumber,
 	],
 	() => cekPendingOff()
 )
@@ -299,6 +302,16 @@ function setLeaveTypes(data) {
 	}))
 }
 
+const PENDING_OFF_FIELDS = ["pending_off_sumber", "pending_off_jam_perdin", "pending_off_jam_pjk"]
+
+// tampilkan pilihan sumber hanya untuk Pending Off; jam pembagian hanya di pengajuan yang sudah tersimpan
+function tampilkanSumber(tampil) {
+	for (const field of formFields.data || []) {
+		if (!PENDING_OFF_FIELDS.includes(field.fieldname)) continue
+		field.hidden = !tampil || (field.fieldname !== "pending_off_sumber" && !props.id)
+	}
+}
+
 let pendingOffSeq = 0
 function cekPendingOff() {
 	const doc = leaveApplication.value
@@ -309,9 +322,18 @@ function cekPendingOff() {
 	const reset = () => {
 		leaveTypeField.xsha_info = ""
 		leaveTypeField.error_message = ""
+		const sumberField = formFields.data?.find((field) => field.fieldname === "pending_off_sumber")
+		if (sumberField) {
+			sumberField.xsha_info = ""
+			sumberField.error_message = ""
+		}
 	}
 	// sudah diputuskan: saldo sudah dipotong / tidak berlaku lagi
-	if (!doc.leave_type || (doc.docstatus && doc.docstatus !== 0)) return reset()
+	if (!doc.leave_type) {
+		tampilkanSumber(false)
+		return reset()
+	}
+	if (doc.docstatus && doc.docstatus !== 0) return reset()
 
 	createResource({
 		url: "hrms.xsha.pending_off.cek_saldo",
@@ -323,11 +345,13 @@ function cekPendingOff() {
 			half_day: doc.half_day ? 1 : 0,
 			half_day_date: doc.half_day ? doc.half_day_date : null,
 			name: props.id || null,
+			sumber: doc.pending_off_sumber || "PJK",
 		},
 		auto: true,
 		onSuccess(data) {
 			if (seq !== pendingOffSeq) return
 			reset()
+			tampilkanSumber(!!data?.pending_off)
 			if (!data?.pending_off) return
 
 			const balanceField = formFields.data?.find((field) => field.fieldname === "leave_balance")
@@ -344,12 +368,25 @@ function cekPendingOff() {
 				leaveTypeField.xsha_info = info
 				return
 			}
+			if (data.saldo_perdin) {
+				info += " · " + __("Saldo Perdin berlaku: {0} jam", [data.tersedia_perdin])
+			}
 			info += " · " + __("Dibutuhkan {0} jam untuk {1} hari", [data.butuh, data.hari])
 			leaveTypeField.xsha_info = info
+
+			const sumberField = formFields.data?.find((field) => field.fieldname === "pending_off_sumber")
+			if (sumberField && data.sumber !== "PJK") {
+				sumberField.xsha_info = __("Dipotong: Perdin {0} jam, PJK {1} jam", [data.jam_perdin, data.jam_pjk])
+			}
 			if (!data.cukup) {
-				leaveTypeField.error_message = __(
-					"Saldo PJK tidak cukup, pengajuan Pending Off ini tidak bisa disimpan."
-				)
+				const pesan =
+					data.sumber === "Perdin"
+						? __("Saldo Perdin tidak cukup. Pilih sumber Gabungan atau PJK.")
+						: data.sumber === "Gabungan"
+						? __("Saldo Perdin + PJK tidak cukup, pengajuan Pending Off ini tidak bisa disimpan.")
+						: __("Saldo PJK tidak cukup, pengajuan Pending Off ini tidak bisa disimpan.")
+				if (sumberField && data.sumber !== "PJK") sumberField.error_message = pesan
+				else leaveTypeField.error_message = pesan
 			}
 		},
 		onError() {

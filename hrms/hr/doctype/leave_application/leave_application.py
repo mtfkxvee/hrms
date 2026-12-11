@@ -604,7 +604,8 @@ class LeaveApplication(Document, PWANotificationsMixin):
 			filters={
 				"employee": self.employee,
 				"attendance_date": ("between", [self.from_date, self.to_date]),
-				"status": ("in", ["Present", "Work From Home"]),
+				# X-Sha: tanggal perjalanan dinas juga tidak bisa diajukan cuti
+				"status": ("in", ["Present", "Work From Home", "Perdin"]),
 				"docstatus": 1,
 				"half_day_status": ("!=", "Absent"),
 			},

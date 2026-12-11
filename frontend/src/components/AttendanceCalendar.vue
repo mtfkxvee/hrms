@@ -44,7 +44,7 @@
 			<hr />
 
 			<!-- Summary -->
-			<div class="grid grid-cols-4 mx-2">
+			<div class="grid mx-2" :class="summaryStatuses.length > 4 ? 'grid-cols-5' : 'grid-cols-4'">
 				<div v-for="status in summaryStatuses" class="flex flex-col gap-1">
 					<div class="flex flex-row gap-1 items-center">
 						<span class="rounded full h-3 w-3" :class="colorMap[status]" />
@@ -74,10 +74,15 @@ const colorMap = {
 	Absent: "bg-red-200",
 	"On Leave": "bg-blue-300",
 	Holiday: "bg-gray-300",
+	Perdin: "bg-purple-300", // X-Sha: perjalanan dinas
 }
 
 // __("Present"), __("Half Day"), __("Absent"), __("On Leave"), __("Work From Home")
-const summaryStatuses = ["Present", "Half Day", "Absent", "On Leave"]
+// X-Sha: "Perdin" hanya ditampilkan bila bulan ini ada absensi perjalanan dinas
+const summaryStatuses = computed(() => {
+	const daftar = ["Present", "Half Day", "Absent", "On Leave"]
+	return summary.value.Perdin ? [...daftar, "Perdin"] : daftar
+})
 
 const summary = computed(() => {
 	const summary = {}

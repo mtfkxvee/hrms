@@ -13,6 +13,9 @@
   "employee_name",
   "column_break_4",
   "leave_type",
+  "pending_off_sumber",
+  "pending_off_jam_perdin",
+  "pending_off_jam_pjk",
   "company",
   "department",
   "section_break_5",
@@ -80,6 +83,34 @@
    "options": "Leave Type",
    "reqd": 1,
    "search_index": 1
+  },
+  {
+   "fieldname": "pending_off_sumber",
+   "fieldtype": "Select",
+   "label": "Sumber Saldo Pending Off",
+   "options": "PJK\nPerdin\nGabungan",
+   "default": "PJK",
+   "depends_on": "eval:doc.leave_type",
+   "allow_on_submit": 0,
+   "description": "X-Sha: hanya untuk Leave Type Pending Off. Perdin = saldo perjalanan dinas yang masih berlaku di tanggal libur. Gabungan = saldo perdin dulu, kurangnya dari PJK."
+  },
+  {
+   "fieldname": "pending_off_jam_perdin",
+   "fieldtype": "Float",
+   "label": "Pending Off dari Saldo Perdin (jam)",
+   "precision": "1",
+   "read_only": 1,
+   "no_copy": 1,
+   "depends_on": "eval:doc.pending_off_jam_perdin"
+  },
+  {
+   "fieldname": "pending_off_jam_pjk",
+   "fieldtype": "Float",
+   "label": "Pending Off dari Saldo PJK (jam)",
+   "precision": "1",
+   "read_only": 1,
+   "no_copy": 1,
+   "depends_on": "eval:doc.pending_off_jam_pjk"
   },
   {
    "fetch_from": "employee.department",
@@ -256,7 +287,7 @@
  "is_submittable": 1,
  "links": [],
  "max_attachments": 3,
- "modified": "2026-11-10 12:00:00.000000",
+ "modified": "2026-12-11 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "HR",
  "name": "Leave Application",

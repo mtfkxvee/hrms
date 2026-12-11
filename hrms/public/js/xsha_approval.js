@@ -47,7 +47,7 @@
 	});
 });
 
-// X-SHA: Pending Off (libur memotong saldo PJK 9 jam/hari). Info sisa PJK untuk atasan/HRD
+// X-SHA: Pending Off (libur memotong saldo PJK / Perdin 9 jam/hari). Info sisa saldo untuk atasan/HRD
 // sebelum menyetujui; aturan dan pemotongan saldo ada di hrms/xsha/pending_off.py.
 frappe.ui.form.on("Leave Application", {
 	refresh: xsha_pending_off_info,
@@ -56,12 +56,15 @@ frappe.ui.form.on("Leave Application", {
 	to_date: xsha_pending_off_info,
 	half_day: xsha_pending_off_info,
 	half_day_date: xsha_pending_off_info,
+	pending_off_sumber: xsha_pending_off_info,
 });
 
 function xsha_pending_off_info(frm) {
 	const doc = frm.doc;
 	frm.set_intro("");
-	if (!doc.employee || !doc.leave_type || doc.docstatus !== 0) return;
+	const adaSumber = frm.fields_dict.pending_off_sumber;
+	if (adaSumber) frm.toggle_display("pending_off_sumber", false);
+	if (!doc.employee || !doc.leave_type) return;
 
 	frappe
 		.call({
@@ -74,18 +77,29 @@ function xsha_pending_off_info(frm) {
 				half_day: doc.half_day ? 1 : 0,
 				half_day_date: doc.half_day ? doc.half_day_date : null,
 				name: frm.is_new() ? null : doc.name,
+				sumber: doc.pending_off_sumber || "PJK",
 			},
 		})
 		.then(({ message: d }) => {
 			if (!d || !d.pending_off) return;
-			let msg = __("Pending Off: saldo PJK tersedia {0} jam, dibutuhkan {1} jam ({2} hari x {3} jam).", [
-				d.tersedia,
-				d.butuh,
-				d.hari,
-				d.jam_per_hari,
-			]);
-			if (d.dipesan) {
-				msg += " " + __("{0} jam sedang dipakai pengajuan Pending Off lain.", [d.dipesan]);
+			if (adaSumber) frm.toggle_display("pending_off_sumber", true);
+			if (doc.docstatus !== 0) return;
+			let msg;
+			if (d.sumber === "PJK") {
+				msg = __("Pending Off: saldo PJK tersedia {0} jam, dibutuhkan {1} jam ({2} hari x {3} jam).", [
+					d.tersedia,
+					d.butuh,
+					d.hari,
+					d.jam_per_hari,
+				]);
+			} else {
+				msg = __(
+					"Pending Off ({0}): saldo perdin berlaku {1} jam, PJK {2} jam. Dibutuhkan {3} jam = perdin {4} + PJK {5}.",
+					[__(d.sumber), d.tersedia_perdin, d.tersedia, d.butuh, d.jam_perdin, d.jam_pjk]
+				);
+			}
+			if (d.dipesan || d.dipesan_perdin) {
+				msg += " " + __("{0} jam sedang dipakai pengajuan Pending Off lain.", [d.dipesan + (d.dipesan_perdin || 0)]);
 			}
 			frm.set_intro(msg, d.cukup ? "blue" : "red");
 		});

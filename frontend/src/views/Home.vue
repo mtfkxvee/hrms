@@ -5,6 +5,7 @@
 				<AntreanOffline />
 				<CheckInPanel />
 				<LemburPanel />
+				<PerdinPanel />
 				<QuickLinks :items="quickLinks" :title="__('Quick Links')" />
 				<RequestPanel />
 			</div>
@@ -19,6 +20,8 @@ import AntreanOffline from "@/components/AntreanOffline.vue"
 import CheckInPanel from "@/components/CheckInPanel.vue"
 import LemburPanel from "@/components/LemburPanel.vue"
 import LemburIcon from "@/components/icons/LemburIcon.vue"
+import PerdinPanel from "@/components/PerdinPanel.vue"
+import PerdinIcon from "@/components/icons/PerdinIcon.vue"
 import QuickLinks from "@/components/QuickLinks.vue"
 import BaseLayout from "@/components/BaseLayout.vue"
 import RequestPanel from "@/components/RequestPanel.vue"
@@ -51,6 +54,11 @@ const quickLinks = [
 		icon: markRaw(LemburIcon),
 		title: __("Request Overtime"),
 		route: "OvertimeRequestFormView",
+	},
+	{
+		icon: markRaw(PerdinIcon),
+		title: __("Ajukan Perjalanan Dinas"),
+		route: "PerjalananDinasFormView",
 	},
 	{
 		icon: markRaw(ExpenseIcon),

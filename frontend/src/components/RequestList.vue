@@ -42,6 +42,11 @@
 			:name="selectedRequest.name"
 			:inModal="true"
 		/>
+		<PerdinDetail
+			v-else-if="selectedRequest?.doctype === 'Perjalanan Dinas'"
+			:name="selectedRequest.name"
+			:inModal="true"
+		/>
 		<RequestActionSheet v-else :fields="fieldsMap[selectedRequest?.doctype]" v-model="selectedRequest" />
 	</ion-modal>
 </template>
@@ -51,6 +56,7 @@ import { ref, inject } from "vue"
 import { IonModal } from "@ionic/vue"
 import RequestActionSheet from "@/components/RequestActionSheet.vue"
 import LemburDetail from "@/components/LemburDetail.vue"
+import PerdinDetail from "@/components/PerdinDetail.vue"
 
 import {
 	LEAVE_FIELDS,

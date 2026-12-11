@@ -157,6 +157,10 @@ def buat_checkin(
 		frappe.throw(_("Jenis log tidak valid."))
 
 	employee = _current_employee()
+	# X-Sha: selama perjalanan dinas berjalan, absen harian tidak dipakai (hrms/xsha/perdin.py)
+	from hrms.xsha.perdin import tolak_checkin_saat_perdin
+
+	tolak_checkin_saat_perdin(employee, waktu_offline or now_datetime())
 	has_selfie_field = frappe.get_meta("Employee Checkin").has_field(SELFIE_FIELD)
 
 	content = None
@@ -235,4 +239,5 @@ def buat_checkin(
 		"shift": checkin.shift,
 		"offshift": cint(checkin.offshift),
 		"pjk_jam": flt(checkin.get("pjk_jam")),
+		"perdin_jam": flt(checkin.get("perdin_jam")),
 	}
