@@ -10,6 +10,8 @@ Alur (dokumen tetap Draft sampai HRD menyetujui):
     Ditolak di tahap mana pun -> Rejected (cuti/shift langsung disubmit sebagai ditolak,
     koreksi absen tetap Draft dan tidak bisa disubmit).
     Pengajuan tanpa atasan langsung ke tahap HRD.
+    Cuti/izin yang DIINPUT HRD untuk karyawan lain juga langsung ke tahap HRD (tanpa atasan):
+    HRD bisa langsung Submit (lihat input_hrd).
 
 Koreksi absen tidak punya field status/approver bawaan, jadi memakai custom field
 custom_approval_status dan custom_approver (dibuat patch hrms.patches.xsha.add_attendance_request_approval_fields).
@@ -82,19 +84,31 @@ def _can_final_approve(doc, user) -> bool:
 	return supervisor_is_final(doc.employee) and _same_user(user, doc.get(cfg.approver))
 
 
+def _input_hrd(doctype: str, owner: str | None, employee: str | None) -> bool:
+	"""Cuti/izin yang diinput HRD untuk karyawan lain: tanpa tahap atasan."""
+	if doctype != "Leave Application" or not owner or owner in ("Administrator", "Guest"):
+		return False
+	return not _same_user(owner, _employee_user(employee)) and HRD_ROLE in frappe.get_roles(owner)
+
+
+def input_hrd(doc) -> bool:
+	owner = doc.get("owner") or (frappe.session.user if doc.is_new() else None)
+	return _input_hrd(doc.doctype, owner, doc.get("employee"))
+
+
 def _skip_checks() -> bool:
 	return frappe.session.user == "Administrator" or bool(
 		frappe.flags.in_import or frappe.flags.in_patch or frappe.flags.in_migrate or frappe.flags.in_install
 	)
 
 
-def _stage_for(status, approver) -> str | None:
+def _stage_for(status, approver, tanpa_atasan=False) -> str | None:
 	if status == APPROVED:
 		return HRD
 	if status == REJECTED:
 		return None
 	# Open / Draft (atau kosong pada koreksi absen lama)
-	return SUPERVISOR if approver else HRD
+	return SUPERVISOR if approver and not tanpa_atasan else HRD
 
 
 def get_stage(doc, status=None) -> str | None:
@@ -102,7 +116,7 @@ def get_stage(doc, status=None) -> str | None:
 	cfg = CONFIG[doc.doctype]
 	if doc.docstatus != 0:
 		return None
-	return _stage_for(doc.get(cfg.status) if status is None else status, doc.get(cfg.approver))
+	return _stage_for(doc.get(cfg.status) if status is None else status, doc.get(cfg.approver), input_hrd(doc))
 
 
 def get_actions(doc, user: str | None = None) -> dict:
@@ -220,7 +234,7 @@ def validate_decision(doc):
 			title=_("Persetujuan Sendiri Tidak Diizinkan"),
 		)
 
-	prev_stage = _stage_for(prev, (before if before is not None else doc).get(cfg.approver))
+	prev_stage = _stage_for(prev, (before if before is not None else doc).get(cfg.approver), input_hrd(doc))
 	if prev_stage == SUPERVISOR:
 		if not _same_user(user, doc.get(cfg.approver)):
 			_throw_not_allowed(doc, SUPERVISOR)
@@ -250,9 +264,10 @@ def validate_submit(doc):
 
 	if status != APPROVED:
 		# Open/Draft: hanya boleh langsung submit kalau tidak ada atasan (tahap HRD)
-		if doc.get(cfg.approver):
+		tanpa_atasan = input_hrd(doc)
+		if doc.get(cfg.approver) and not tanpa_atasan:
 			_throw_not_allowed(doc, SUPERVISOR)
-		if doc.doctype == "Attendance Request":
+		if doc.doctype == "Attendance Request" or tanpa_atasan:
 			doc.set(cfg.status, APPROVED)
 
 	if not _can_final_approve(doc, user):
@@ -274,14 +289,32 @@ def pending_filters(doctype: str, user: str) -> list[dict]:
 	return filters
 
 
+def _pending_stage_ok(doctype: str, name: str, user: str, khusus_input_hrd: bool = False) -> bool:
+	"""Cuti/izin input HRD sudah di tahap HRD: jangan tampil di daftar atasan, tampil di daftar HRD.
+	khusus_input_hrd=True: baris hanya boleh tampil kalau memang input HRD (daftar tambahan HRD)."""
+	if doctype != "Leave Application":
+		return not khusus_input_hrd
+	cfg = CONFIG[doctype]
+	d = frappe.db.get_value(doctype, name, ["owner", "employee", cfg.status], as_dict=True)
+	tanpa_atasan = bool(d) and d.get(cfg.status) == cfg.open and _input_hrd(doctype, d.owner, d.employee)
+	if not tanpa_atasan:
+		return not khusus_input_hrd
+	return is_hrd(user) and not _same_user(user, _employee_user(d.employee))
+
+
 def get_pending_for_user(doctype: str, employee: str, fields: list, limit=None, order_by="creation desc"):
 	user = frappe.session.user
 	rows, seen = [], set()
-	for filters in pending_filters(doctype, user):
+	filters_list = [(f, False) for f in pending_filters(doctype, user)]
+	if doctype == "Leave Application" and is_hrd(user):
+		# cuti/izin input HRD yang masih Open tapi ada atasannya: sudah di tahap HRD
+		cfg = CONFIG[doctype]
+		filters_list.append(({"docstatus": 0, cfg.status: cfg.open, cfg.approver: ["is", "set"]}, True))
+	for filters, khusus_input_hrd in filters_list:
 		if employee:
 			filters["employee"] = ["!=", employee]
 		for row in frappe.get_all(doctype, filters=filters, fields=fields, order_by=order_by, limit=limit):
-			if row.name not in seen:
+			if row.name not in seen and _pending_stage_ok(doctype, row.name, user, khusus_input_hrd):
 				seen.add(row.name)
 				rows.append(row)
 	# tahap HRD tanpa HRD lain (mis. pengajuan milik satu-satunya HRD): atasan yang memproses
@@ -308,6 +341,7 @@ def get_all_pending() -> list[tuple[str, dict]]:
 			continue
 		fields = [
 			"name",
+			"owner",
 			"employee",
 			"employee_name",
 			"from_date",
@@ -319,7 +353,7 @@ def get_all_pending() -> list[tuple[str, dict]]:
 			doctype, filters={"docstatus": 0, cfg.status: ["in", [cfg.open, APPROVED]]}, fields=fields, order_by="from_date asc"
 		):
 			row.doctype = doctype
-			if row.status == cfg.open and row.approver:
+			if row.status == cfg.open and row.approver and not _input_hrd(doctype, row.owner, row.employee):
 				out.append((row.approver, frappe._dict(row, stage=SUPERVISOR)))
 			else:
 				users = final_approver_users(row.employee, row.approver)
