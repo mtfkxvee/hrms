@@ -86,19 +86,20 @@ def get_message() -> str:
 		"orange",
 		"#914EE3",
 		"green",
+		"#0F9D8A",  # X-Sha: Perdin
 		"#3187D8",
 		"#878787",
 		"#878787",
 	]
 
-	count = 0
-	for status, abbr in status_map.items():
+	for count, (status, abbr) in enumerate(status_map.items()):
+		# warna cadangan supaya status baru di status_map tidak bikin IndexError
+		color = colors[count] if count < len(colors) else "#878787"
 		message += f"""
-			<span style='border-left: 2px solid {colors[count]}; padding-right: 12px; padding-left: 5px; margin-right: 3px;'>
+			<span style='border-left: 2px solid {color}; padding-right: 12px; padding-left: 5px; margin-right: 3px;'>
 				{_(status)} - {abbr}
 			</span>
 		"""
-		count += 1
 
 	return message
 
