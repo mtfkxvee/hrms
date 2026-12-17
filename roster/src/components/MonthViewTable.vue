@@ -188,6 +188,13 @@
 									showShiftAssignmentDialog = true;
 								"
 							>
+								<!-- X-SHA: hari libur (mis. Minggu/WO) tapi tetap ada jadwal masuk -->
+								<div
+									v-if="shift.holiday_note"
+									class="mb-1 pointer-events-none text-xs font-semibold text-blue-700"
+								>
+									{{ shift.holiday_note }} · tetap masuk
+								</div>
 								<div
 									class="truncate mb-1.5 pointer-events-none text-base font-medium"
 								>
@@ -311,6 +318,8 @@ type Shift = {
 	[K in "name" | "shift_type" | "status" | "start_time" | "end_time" | "shift_location"]: string;
 } & {
 	color: Color;
+	// X-SHA: diisi kalau shift jatuh di hari libur Holiday List (mis. "WO")
+	holiday_note?: string;
 };
 
 interface ShiftAssignment extends Shift {
@@ -444,21 +453,35 @@ const mapEventsToDates = (data: Events, mappedEvents: MappedEvents, employee: st
 		const date = props.firstOfMonth.date(d);
 		const key = date.format("YYYY-MM-DD");
 
+		// X-SHA: hari libur di Holiday List (mis. Minggu = WO) dulu selalu menutupi shift. Kalau karyawan
+		// punya jadwal masuk di hari itu (mis. Shift Request WO -> PAGI 06.00-15.00 yang sudah di-approve),
+		// tampilkan shift-nya + penanda libur supaya tidak membingungkan. Shift LIBUR tidak dihitung masuk.
+		let holiday: Holiday | undefined;
+		let leave: Leave | undefined;
 		for (const event of Object.values(data[employee])) {
-			let result: Holiday | Leave | undefined;
 			if ("holiday" in event) {
-				result = handleHoliday(event, date);
-				if (result) {
-					mappedEvents[employee][key] = result;
-					break;
-				}
+				holiday = holiday || handleHoliday(event, date);
 			} else if ("leave" in event) {
-				result = handleLeave(event, date);
-				if (result) {
-					mappedEvents[employee][key] = result;
-					break;
-				}
+				leave = handleLeave(event, date);
+				if (leave) break;
 			} else handleShifts(event, date, mappedEvents, employee, key);
+		}
+		if (leave) {
+			mappedEvents[employee][key] = leave;
+			continue;
+		}
+		if (holiday) {
+			const shifts = mappedEvents[employee][key];
+			const masuk = Array.isArray(shifts)
+				? shifts.filter((s) => !s.shift_type.toUpperCase().includes("LIBUR"))
+				: [];
+			if (masuk.length) {
+				const note = holiday.weekly_off ? "WO" : holiday.description || "Libur";
+				masuk.forEach((s) => (s.holiday_note = note));
+				mappedEvents[employee][key] = masuk;
+			} else {
+				mappedEvents[employee][key] = holiday;
+			}
 		}
 		sortShiftsByStartTime(mappedEvents, employee, key);
 	}
