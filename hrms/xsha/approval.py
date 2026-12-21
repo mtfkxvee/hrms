@@ -10,6 +10,8 @@ Alur (dokumen tetap Draft sampai HRD menyetujui):
     Ditolak di tahap mana pun -> Rejected (cuti/shift langsung disubmit sebagai ditolak,
     koreksi absen tetap Draft dan tidak bisa disubmit).
     Pengajuan tanpa atasan langsung ke tahap HRD.
+    Ganti shift cukup sampai atasan: persetujuan atasan langsung final (submit), tanpa tahap HRD
+    (permintaan HRD, 21 Des 2026; lihat CUKUP_ATASAN).
     Cuti/izin yang DIINPUT HRD untuk karyawan lain juga langsung ke tahap HRD (tanpa atasan):
     HRD bisa langsung Submit (lihat input_hrd).
 
@@ -38,6 +40,10 @@ CONFIG = {
 
 SUPERVISOR, HRD = "supervisor", "hrd"
 
+# Pengajuan yang cukup disetujui atasan: persetujuan atasan = persetujuan akhir (langsung submit).
+# Permintaan HRD 21 Des 2026: ganti shift cukup sampai leader. Pengajuan tanpa atasan tetap ke HRD.
+CUKUP_ATASAN = {"Shift Request"}
+
 
 def is_hrd(user: str | None = None) -> bool:
 	user = user or frappe.session.user
@@ -63,6 +69,11 @@ def supervisor_is_final(employee: str) -> bool:
 	return not other_hrd_users(employee)
 
 
+def atasan_final(doctype: str, employee: str) -> bool:
+	"""Persetujuan atasan langsung menjadi persetujuan akhir untuk pengajuan ini."""
+	return doctype in CUKUP_ATASAN or supervisor_is_final(employee)
+
+
 def final_approver_users(employee: str, approver: str | None) -> list[str]:
 	"""Siapa yang memproses tahap HRD: semua role HRD selain pemohon, atau atasan kalau tidak ada."""
 	return other_hrd_users(employee) or ([approver] if approver else [])
@@ -81,7 +92,7 @@ def _can_final_approve(doc, user) -> bool:
 	if is_hrd(user):
 		return True
 	cfg = CONFIG[doc.doctype]
-	return supervisor_is_final(doc.employee) and _same_user(user, doc.get(cfg.approver))
+	return atasan_final(doc.doctype, doc.employee) and _same_user(user, doc.get(cfg.approver))
 
 
 def _input_hrd(doctype: str, owner: str | None, employee: str | None) -> bool:
@@ -166,10 +177,11 @@ def approve(doctype: str, name: str) -> dict:
 	cfg = CONFIG[doctype]
 	doc.flags.ignore_permissions = True
 	doc.set(cfg.status, APPROVED)
-	if actions["stage"] == SUPERVISOR and not is_hrd() and not supervisor_is_final(doc.employee):
+	if actions["stage"] == SUPERVISOR and not is_hrd() and not atasan_final(doctype, doc.employee):
 		doc.save()  # lanjut ke tahap HRD
 	else:
-		# HRD, atasan yang juga HRD, atau atasan saat tidak ada HRD lain = persetujuan akhir
+		# HRD, atasan yang juga HRD, atasan pada pengajuan CUKUP_ATASAN (ganti shift), atau atasan saat
+		# tidak ada HRD lain = persetujuan akhir
 		doc.submit()
 	return {"stage": get_stage(doc), "docstatus": doc.docstatus}
 
@@ -325,7 +337,7 @@ def get_pending_for_user(doctype: str, employee: str, fields: list, limit=None, 
 		fields=fields,
 		order_by=order_by,
 	):
-		if row.name not in seen and supervisor_is_final(row.employee):
+		if row.name not in seen and atasan_final(doctype, row.employee):
 			seen.add(row.name)
 			rows.append(row)
 	key = order_by.split()[0]
