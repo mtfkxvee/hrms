@@ -282,7 +282,12 @@ class LeaveApplication(Document, PWANotificationsMixin):
 
 		holiday_dates = []
 		if not frappe.db.get_value("Leave Type", self.leave_type, "include_holiday"):
-			holiday_dates = get_holiday_dates_for_employee(self.employee, self.from_date, self.to_date)
+			# X-Sha: karyawan outlet -> hari libur mengikuti jadwal shift (hrms/xsha/cuti_outlet.py)
+			from hrms.xsha.cuti_outlet import libur_cuti_outlet
+
+			holiday_dates = libur_cuti_outlet(self.employee, self.from_date, self.to_date)
+			if holiday_dates is None:
+				holiday_dates = get_holiday_dates_for_employee(self.employee, self.from_date, self.to_date)
 
 		for dt in daterange(getdate(self.from_date), getdate(self.to_date)):
 			date = dt.strftime("%Y-%m-%d")
@@ -936,9 +941,15 @@ def get_number_of_leave_days(
 		number_of_days = date_diff(to_date, from_date) + 1
 
 	if not frappe.db.get_value("Leave Type", leave_type, "include_holiday"):
-		number_of_days = flt(number_of_days) - flt(
-			get_holidays(employee, from_date, to_date, holiday_list=holiday_list)
-		)
+		# X-Sha: karyawan outlet -> hari libur mengikuti jadwal shift (hrms/xsha/cuti_outlet.py)
+		from hrms.xsha.cuti_outlet import libur_cuti_outlet
+
+		libur_outlet = libur_cuti_outlet(employee, from_date, to_date, holiday_list)
+		if libur_outlet is not None:
+			holidays = len(libur_outlet)
+		else:
+			holidays = get_holidays(employee, from_date, to_date, holiday_list=holiday_list)
+		number_of_days = flt(number_of_days) - flt(holidays)
 	return number_of_days
 
 
