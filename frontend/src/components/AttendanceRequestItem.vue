@@ -33,6 +33,7 @@ import { Badge, FeatherIcon } from "frappe-ui"
 import ListItem from "@/components/ListItem.vue"
 import AttendanceIcon from "@/components/icons/AttendanceIcon.vue"
 import { getDates, getTotalDays } from "@/data/attendance"
+import { labelMenunggu, tahapPersetujuan } from "@/data/approvalStage"
 
 const props = defineProps({
 	doc: {
@@ -48,17 +49,21 @@ const status = computed(() => {
 	if (props.workflowStateField) return props.doc[props.workflowStateField]
 	// X-SHA: 2-level approval (Supervisor -> HR), see hrms/xsha/approval.py
 	if (props.doc.docstatus === 1) return "Approved"
+	if (props.doc.docstatus === 2) return "Cancelled"
 	const approval = props.doc.custom_approval_status
 	if (approval === "Rejected") return "Rejected"
-	if (approval === "Approved") return "Pending HR"
-	return approval ? "Open" : "Draft"
+	// label jelas menunggu atasan atau HRD
+	const tahap = tahapPersetujuan("Attendance Request", props.doc, approval || "")
+	return labelMenunggu(tahap, approval === "Approved" ? "Pending HR" : "Pending Supervisor")
 })
 
 const colorMap = {
 	Draft: "gray",
 	Open: "orange",
+	"Pending Supervisor": "orange",
 	"Pending HR": "orange",
 	Approved: "green",
 	Rejected: "red",
+	Cancelled: "gray",
 }
 </script>

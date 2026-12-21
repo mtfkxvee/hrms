@@ -165,7 +165,47 @@ def _get_doc(doctype: str, name: str):
 
 @frappe.whitelist()
 def get_approval_actions(doctype: str, name: str) -> dict:
-	return get_actions(_get_doc(doctype, name))
+	actions = get_actions(_get_doc(doctype, name))
+	# nama orang yang ditunggu, supaya karyawan tahu harus follow up ke siapa
+	approver = actions.get("approver")
+	actions["approver_name"] = (
+		frappe.utils.get_fullname(approver) if actions["stage"] == SUPERVISOR and approver else None
+	)
+	return actions
+
+
+@frappe.whitelist()
+def get_approval_stages(doctype: str, names) -> dict:
+	"""Tahap yang ditunggu tiap pengajuan, untuk label di daftar aplikasi.
+
+	{name: {"stage": "supervisor" | "hrd" | None, "approver_name": ...}}. Memakai aturan yang sama dengan
+	tombol Approve (get_stage), jadi cuti yang diinput HRD / karyawan tanpa atasan tertulis "Menunggu HRD".
+	"""
+	if doctype not in CONFIG:
+		frappe.throw(_("Jenis pengajuan tidak didukung."))
+	names = frappe.parse_json(names) if isinstance(names, str) else names
+	names = [n for n in (names or []) if isinstance(n, str)][:200]
+	if not names:
+		return {}
+	cfg = CONFIG[doctype]
+	rows = frappe.get_list(
+		doctype,
+		filters={"name": ["in", names]},
+		fields=["name", "docstatus", "owner", "employee", f"{cfg.status} as status", f"{cfg.approver} as approver"],
+		limit_page_length=len(names),
+	)
+	nama, hasil = {}, {}
+	for r in rows:
+		stage = None
+		if r.docstatus == 0:
+			stage = _stage_for(r.status, r.approver, _input_hrd(doctype, r.owner, r.employee))
+		approver_name = None
+		if stage == SUPERVISOR and r.approver:
+			if r.approver not in nama:
+				nama[r.approver] = frappe.utils.get_fullname(r.approver)
+			approver_name = nama[r.approver]
+		hasil[r.name] = {"stage": stage, "approver_name": approver_name}
+	return hasil
 
 
 @frappe.whitelist(methods=["POST"])

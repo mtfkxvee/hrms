@@ -38,7 +38,9 @@
 			{{
 				actions.data.stage === "hrd"
 					? __("Waiting for HR approval")
-					: __("Waiting for supervisor approval")
+					: actions.data.approver_name
+						? __("Waiting for supervisor approval: {0}", [actions.data.approver_name])
+						: __("Waiting for supervisor approval")
 			}}
 		</div>
 	</div>

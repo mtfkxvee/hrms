@@ -31,6 +31,7 @@ import { FeatherIcon, Badge } from "frappe-ui"
 import ListItem from "@/components/ListItem.vue"
 import LeaveIcon from "@/components/icons/LeaveIcon.vue"
 import { getLeaveDates } from "@/data/leaves"
+import { labelMenunggu, tahapPersetujuan } from "@/data/approvalStage"
 
 const props = defineProps({
 	doc: {
@@ -48,8 +49,11 @@ const props = defineProps({
 
 const status = computed(() => {
 	if (props.workflowStateField) return props.doc[props.workflowStateField]
-	// X-SHA: approved by supervisor, waiting for HR (2-level approval)
-	if (props.doc.docstatus === 0 && props.doc.status === "Approved") return "Pending HR"
+	// X-SHA: 2-level approval; label jelas menunggu atasan atau HRD (hrms/xsha/approval.py)
+	if (props.doc.docstatus === 0 && ["Open", "Approved"].includes(props.doc.status)) {
+		const tahap = tahapPersetujuan("Leave Application", props.doc, props.doc.status)
+		return labelMenunggu(tahap, props.doc.status === "Approved" ? "Pending HR" : "Pending Supervisor")
+	}
 	return props.doc.status
 })
 
@@ -57,6 +61,7 @@ const colorMap = {
 	Approved: "green",
 	Rejected: "red",
 	Open: "orange",
+	"Pending Supervisor": "orange",
 	"Pending HR": "orange",
 }
 </script>

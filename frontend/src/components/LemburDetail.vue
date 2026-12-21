@@ -15,6 +15,10 @@
 				<div class="text-gray-600 text-base">{{ __("Status") }}</div>
 				<Badge variant="outline" :theme="STATUS_WARNA[d.status] || 'gray'" :label="__(d.status)" size="md" />
 			</div>
+			<!-- X-SHA: tulis jelas sedang menunggu siapa, supaya tahu harus follow up ke mana -->
+			<div v-if="teksMenunggu" class="rounded bg-orange-50 text-orange-800 text-sm p-3">
+				{{ teksMenunggu }}
+			</div>
 			<div v-for="row in rows" :key="row.label" :class="row.panjang ? 'flex flex-col gap-1' : 'flex flex-row justify-between gap-3'">
 				<div class="text-gray-600 text-base">{{ row.label }}</div>
 				<div class="text-gray-900 text-base" :class="row.panjang ? '' : 'text-right'">{{ row.value }}</div>
@@ -175,6 +179,16 @@ watch(
 		}
 	}
 )
+
+const teksMenunggu = computed(() => {
+	const atasan = d.value.atasan_name || d.value.atasan
+	if (d.value.status === "Pending Supervisor")
+		return atasan ? __("Waiting for supervisor approval: {0}", [atasan]) : __("Waiting for supervisor approval")
+	if (d.value.status === "Pending HR") return __("Waiting for HR approval")
+	if (d.value.status === "Pending Confirmation")
+		return atasan ? __("Waiting for supervisor confirmation: {0}", [atasan]) : __("Waiting for supervisor confirmation")
+	return ""
+})
 
 const rows = computed(() => {
 	const r = []
