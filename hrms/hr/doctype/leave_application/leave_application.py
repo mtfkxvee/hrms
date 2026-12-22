@@ -203,7 +203,10 @@ class LeaveApplication(Document, PWANotificationsMixin):
 		):
 			frappe.throw(_("Half Day Date should be between From Date and To Date"))
 
-		if not is_lwp(self.leave_type):
+		# X-SHA: Pending Off tidak punya Leave Allocation (memotong saldo PJK), jadi cek periode alokasi dilewati
+		from hrms.xsha.pending_off import is_pending_off
+
+		if not is_lwp(self.leave_type) and not is_pending_off(self.leave_type):
 			self.validate_dates_across_allocation()
 			self.validate_back_dated_application()
 
