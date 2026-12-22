@@ -4,9 +4,11 @@ Dipasang lewat doc_events di hrms/hooks.py supaya file inti HRMS tidak diubah.
 Setiap fungsi menyebut ID temuan dari dokumen "Analisis HRMS V1".
 """
 
+import datetime
+
 import frappe
 from frappe import _
-from frappe.utils import add_days, get_datetime, getdate, now_datetime
+from frappe.utils import add_days, cint, flt, get_datetime, getdate, now_datetime, to_timedelta
 
 from hrms.hr.utils import get_distance_between_coordinates
 
@@ -145,6 +147,8 @@ def shift_request_on_submit(doc, method=None):
 		):
 			frappe.db.set_value("Shift Assignment", name, "shift_location", location)
 	refresh_checkin_shifts(doc.employee, doc.from_date, doc.to_date)
+	# disetujui setelah hari H (atasan/HRD telat approve): absensi yang sudah terbentuk ikut pindah shift
+	pindahkan_absensi(doc.employee, doc.from_date, doc.to_date, doc.shift_type, doc.name)
 
 
 def cut_shift_assignments(employee: str, from_date, to_date) -> str | None:
@@ -174,6 +178,9 @@ def cut_shift_assignments(employee: str, from_date, to_date) -> str | None:
 			sa.end_date = add_days(start, -1)
 			sa.save()
 		else:
+			# check-in/absensi yang sudah memakai jadwal ini dipindah ke shift baru sesudah submit
+			# (shift_request_on_submit), jadi tidak menghalangi pembatalan
+			sa.flags.xsha_ganti_shift = True
 			sa.cancel()
 		if r_end is None or r_end > end:
 			# approver (kepala toko) belum tentu punya izin tulis Shift Assignment
@@ -193,6 +200,79 @@ def cut_shift_assignments(employee: str, from_date, to_date) -> str | None:
 			rest.insert()
 			rest.submit()
 	return location
+
+
+CHECKIN_SHIFT_FIELDS = ("shift", "offshift", "shift_start", "shift_end", "shift_actual_start", "shift_actual_end")
+
+
+def pindahkan_absensi(employee: str, from_date, to_date, shift_type: str, shift_request: str | None = None) -> list[str]:
+	"""Absensi yang sudah terbentuk di rentang ganti shift dipindah ke shift baru.
+
+	Terjadi bila ganti shift baru disetujui setelah karyawan check-in / absensinya dibuat. Yang diubah:
+	shift di absensi dan di check-in pembentuknya, lalu tanda telat / pulang cepat dihitung ulang dari
+	jam shift baru. Absensi yang telatnya ditutup PJK tidak dihitung ulang (PJK dihitung dari shift lama).
+	"""
+	from hrms.hr.doctype.shift_assignment.shift_assignment import get_shift_details
+
+	start, end = getdate(from_date), getdate(to_date or from_date)
+	rows = frappe.get_all(
+		"Attendance",
+		filters={
+			"employee": employee,
+			"docstatus": 1,
+			"attendance_date": ["between", [start, end]],
+			"status": ["!=", "On Leave"],
+		},
+		fields=["name", "attendance_date", "shift", "in_time", "out_time", "late_entry", "early_exit"],
+	)
+	rows = [r for r in rows if r.shift != shift_type]
+	if not rows:
+		return []
+
+	st = frappe.get_cached_value(
+		"Shift Type",
+		shift_type,
+		["enable_late_entry_marking", "late_entry_grace_period", "enable_early_exit_marking", "early_exit_grace_period"],
+		as_dict=True,
+	) or frappe._dict()
+	libur = "LIBUR" in shift_type.upper()
+	ada_pjk = frappe.get_meta("Employee Checkin").has_field("pjk_jam")
+	diubah = []
+
+	for r in rows:
+		pakai_pjk = False
+		for name in frappe.get_all("Employee Checkin", filters={"attendance": r.name}, pluck="name"):
+			log = frappe.get_doc("Employee Checkin", name)
+			pakai_pjk = pakai_pjk or (ada_pjk and flt(log.get("pjk_jam")) > 0)
+			log.fetch_shift()
+			frappe.db.set_value(
+				"Employee Checkin", name, {f: log.get(f) for f in CHECKIN_SHIFT_FIELDS}, update_modified=False
+			)
+
+		values = {"shift": shift_type}
+		if libur:
+			values.update(late_entry=0, early_exit=0)
+		elif not pakai_pjk:
+			mulai = frappe.get_cached_value("Shift Type", shift_type, "start_time")
+			# patokan = jam mulai shift di tanggal absensi (shift malam tetap dihitung mulai hari itu)
+			jam = get_shift_details(
+				shift_type,
+				datetime.datetime.combine(getdate(r.attendance_date), datetime.time()) + to_timedelta(mulai or "0:00:00"),
+			)
+			if jam and r.in_time:
+				batas = jam.start_datetime + datetime.timedelta(minutes=cint(st.late_entry_grace_period))
+				values["late_entry"] = int(cint(st.enable_late_entry_marking) and get_datetime(r.in_time) > batas)
+			if jam and r.out_time:
+				batas = jam.end_datetime - datetime.timedelta(minutes=cint(st.early_exit_grace_period))
+				values["early_exit"] = int(cint(st.enable_early_exit_marking) and get_datetime(r.out_time) < batas)
+		frappe.db.set_value("Attendance", r.name, values)
+
+		pesan = _("Shift diubah dari {0} ke {1}").format(r.shift or "-", shift_type)
+		if shift_request:
+			pesan += _(" (ganti shift {0})").format(shift_request)
+		frappe.get_doc("Attendance", r.name).add_comment("Info", pesan)
+		diubah.append(r.name)
+	return diubah
 
 
 def refresh_checkin_shifts(employee: str, from_date, to_date=None) -> list[str]:

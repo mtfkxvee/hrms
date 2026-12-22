@@ -35,6 +35,10 @@ class ShiftAssignment(Document):
 		self.validate_overlapping_shifts()
 
 	def on_cancel(self):
+		# X-Sha: ganti shift yang disetujui setelah hari H (hrms.xsha.rules.cut_shift_assignments) memindahkan
+		# check-in & absensi di rentang itu ke shift baru, jadi jadwal lama boleh dibatalkan
+		if self.flags.get("xsha_ganti_shift"):
+			return
 		self.validate_employee_checkin()
 		self.validate_attendance()
 
