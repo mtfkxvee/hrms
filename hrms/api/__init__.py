@@ -158,6 +158,12 @@ def get_attendance_for_calendar(employee: str, from_date: str, to_date: str) -> 
 
 def get_holidays_for_calendar(employee: str, from_date: str, to_date: str) -> list[str]:
 	if holiday_list := get_holiday_list_for_employee(employee, raise_exception=False):
+		# X-Sha: outlet libur ikut roster (shift LIBUR), sama dgn absen otomatis & kartu check-in
+		from hrms.xsha.cuti_outlet import libur_cuti_outlet
+
+		libur = libur_cuti_outlet(employee, from_date, to_date, holiday_list)
+		if libur is not None:
+			return [getdate(d) for d in libur]
 		return frappe.get_all(
 			"Holiday",
 			filters={"parent": holiday_list, "holiday_date": ["between", [from_date, to_date]]},

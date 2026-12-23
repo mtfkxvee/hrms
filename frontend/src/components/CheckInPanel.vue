@@ -233,12 +233,23 @@ const infoShift = computed(() => {
 	// cache dari hari sebelumnya (mode offline) tidak ditampilkan
 	if (!d?.tanggal || d.tanggal !== dayjs().format("YYYY-MM-DD")) return null
 	if (d.cuti) return { teks: __("Hari ini cuti ({0})", [d.cuti]), warna: "text-gray-600" }
+	// Teks mengikuti absen otomatis: di tanggal libur holiday list (hari_libur) tidak check-in
+	// TIDAK ditandai Absent; kalau check-in & check-out lengkap tetap tercatat hadir.
 	if (!d.shifts?.length) {
+		if (d.hari_libur) return { teks: __("Hari ini LIBUR ({0})", [d.hari_libur]), warna: "text-gray-600" }
 		return { teks: __("Belum ada jadwal shift hari ini, hubungi leader"), warna: "text-red-600" }
 	}
 	const kerja = d.shifts.filter((s) => !s.libur)
-	if (!kerja.length) return { teks: __("Hari ini LIBUR"), warna: "text-gray-600" }
-	const teks = kerja
+	if (!kerja.length) {
+		const ket = d.shifts.find((s) => s.hari_libur)?.hari_libur || d.hari_libur
+		return { teks: ket ? __("Hari ini LIBUR ({0})", [ket]) : __("Hari ini LIBUR"), warna: "text-gray-600" }
+	}
+	const wajib = kerja.filter((s) => !s.hari_libur)
+	if (!wajib.length) {
+		const teks = kerja.map((s) => `${s.label} ${s.jam}`).join("; ")
+		return { teks: __("Hari ini LIBUR ({0}) · terjadwal {1}", [kerja[0].hari_libur, teks]), warna: "text-orange-600" }
+	}
+	const teks = wajib
 		.map((s) => `${s.label} ${s.jam}`)
 		.join("; ")
 	return { teks: __("Shift hari ini: {0}", [teks]), warna: "text-gray-700" }

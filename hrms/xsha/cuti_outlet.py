@@ -66,6 +66,20 @@ def _jadwal(employee: str, from_date, to_date) -> list[dict]:
 	)
 
 
+def is_hari_libur(employee: str, tanggal, holiday_list: str | None = None) -> bool:
+	"""Hari libur untuk absensi (koreksi absen / kartu check-in).
+
+	Outlet: hanya hari yang di roster-nya LIBUR (tanggal merah tidak otomatis libur).
+	Lainnya (holding): aturan bawaan Holiday List (Minggu + tanggal merah).
+	"""
+	from erpnext.setup.doctype.employee.employee import is_holiday
+
+	libur = libur_cuti_outlet(employee, tanggal, tanggal, holiday_list)
+	if libur is None:
+		return bool(is_holiday(employee, getdate(tanggal)))
+	return str(getdate(tanggal)) in libur
+
+
 def libur_cuti_outlet(employee: str, from_date, to_date, holiday_list: str | None = None) -> list[str] | None:
 	"""Tanggal libur (tidak memotong cuti) untuk karyawan outlet, atau None kalau bukan outlet.
 

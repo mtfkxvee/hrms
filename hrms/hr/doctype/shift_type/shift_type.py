@@ -30,6 +30,7 @@ from hrms.hr.doctype.employee_checkin.employee_checkin import (
 from hrms.hr.doctype.shift_assignment.shift_assignment import get_employee_shift, get_shift_details
 from hrms.utils import get_date_range
 from hrms.utils.holiday_list import get_holiday_dates_between
+from hrms.xsha.cuti_outlet import is_holiday_list_outlet
 
 EMPLOYEE_CHUNK_SIZE = 50
 
@@ -282,6 +283,10 @@ class ShiftType(Document):
 		# skip marking absent on holidays
 		holiday_list = self.get_holiday_list(employee)
 		holiday_dates = get_holiday_dates_between(holiday_list, start_date, end_date)
+		# X-Sha: karyawan outlet liburnya mengikuti roster (Shift Assignment LIBUR, yg memang tdk
+		# diproses absen otomatis), bukan tanggal merah: hari terjadwal masuk tetap bisa Absent.
+		if is_holiday_list_outlet(holiday_list):
+			holiday_dates = []
 		# skip dates with attendance
 		marked_attendance_dates = self.get_marked_attendance_dates_between(employee, start_date, end_date)
 

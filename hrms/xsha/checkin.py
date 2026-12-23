@@ -101,7 +101,7 @@ def shift_hari_ini() -> dict:
 
 	shifts = []
 	for nama in dict.fromkeys(shift_types):
-		st = frappe.db.get_value("Shift Type", nama, ["start_time", "end_time"], as_dict=True)
+		st = frappe.db.get_value("Shift Type", nama, ["start_time", "end_time", "holiday_list"], as_dict=True)
 		if not st:
 			continue
 		libur = "LIBUR" in nama.upper()
@@ -112,6 +112,9 @@ def shift_hari_ini() -> dict:
 				"label": re.sub(r"\s*\d{1,2}[.:]\d{2}\s*-\s*\d{1,2}[.:]\d{2}\s*$", "", nama) or nama,
 				"libur": libur,
 				"jam": None if libur else f"{_jam(st.start_time)}–{_jam(st.end_time)}",
+				# tanggal libur menurut absen otomatis (ShiftType.get_holiday_list): di tanggal ini
+				# tidak check-in TIDAK ditandai Absent; kalau masuk tetap tercatat hadir.
+				"hari_libur": _hari_libur(st.holiday_list, employee.name, hari_ini),
 			}
 		)
 
@@ -128,7 +131,35 @@ def shift_hari_ini() -> dict:
 		 "from_date": ["<=", hari_ini], "to_date": [">=", hari_ini]},
 		"shift_type",
 	)
-	return {"tanggal": str(hari_ini), "shifts": shifts, "cuti": cuti, "pengajuan_shift": pengajuan}
+	return {
+		"tanggal": str(hari_ini),
+		"shifts": shifts,
+		"cuti": cuti,
+		"pengajuan_shift": pengajuan,
+		# libur menurut holiday list karyawan (dipakai kalau tidak ada jadwal shift)
+		"hari_libur": _hari_libur(None, employee.name, hari_ini),
+	}
+
+
+def _hari_libur(shift_holiday_list, employee, tanggal):
+	"""Keterangan libur (mis. 'Hari Raya Natal') kalau `tanggal` libur, else None.
+	Holiday list sama persis dgn absen otomatis: Shift Type.holiday_list, kalau kosong holiday
+	list karyawan (ShiftType.get_holiday_list -> get_dates_for_attendance melewati tanggal ini).
+	Holiday list outlet tidak dipakai (lihat cuti_outlet)."""
+	from erpnext.setup.doctype.employee.employee import get_holiday_list_for_employee
+
+	from hrms.xsha.cuti_outlet import is_holiday_list_outlet
+
+	holiday_list = shift_holiday_list or get_holiday_list_for_employee(employee, False)
+	# outlet: libur cuma dari roster (shift LIBUR), tanggal merah tetap hari kerja kalau terjadwal
+	# - sama dgn absen otomatis (shift_type.get_dates_for_attendance)
+	if not holiday_list or is_holiday_list_outlet(holiday_list):
+		return None
+	hari = frappe.db.get_value("Holiday", {"parent": holiday_list, "holiday_date": tanggal}, "description")
+	if hari is None:
+		return None
+	# deskripsi holiday bisa berisi HTML / kosong
+	return re.sub(r"<[^>]+>", "", hari or "").strip() or _("Hari libur")
 
 
 @frappe.whitelist(methods=["POST"])

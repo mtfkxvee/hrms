@@ -8,10 +8,9 @@ from frappe.model.document import Document
 from frappe.query_builder.functions import IfNull
 from frappe.utils import add_days, date_diff, format_date, get_link_to_form, getdate
 
-from erpnext.setup.doctype.employee.employee import is_holiday
-
 import hrms
 from hrms.hr.utils import validate_active_employee, validate_dates
+from hrms.xsha.cuti_outlet import is_hari_libur  # X-Sha: outlet libur ikut roster
 
 
 class OverlappingAttendanceRequestError(frappe.ValidationError):
@@ -142,7 +141,7 @@ class AttendanceRequest(Document):
 
 	def should_mark_attendance(self, attendance_date: str) -> bool:
 		# Check if attendance_date is a holiday
-		if not self.include_holidays and is_holiday(self.employee, attendance_date):
+		if not self.include_holidays and is_hari_libur(self.employee, attendance_date):
 			frappe.msgprint(
 				_("Attendance not submitted for {0} as it is a Holiday.").format(
 					frappe.bold(format_date(attendance_date))
@@ -218,7 +217,7 @@ class AttendanceRequest(Document):
 		for day in range(request_days):
 			attendance_date = add_days(self.from_date, day)
 
-			if not self.include_holidays and is_holiday(self.employee, attendance_date):
+			if not self.include_holidays and is_hari_libur(self.employee, attendance_date):
 				attendance_warnings.append({"date": attendance_date, "reason": "Holiday", "action": "Skip"})
 			elif self.has_leave_record(attendance_date):
 				attendance_warnings.append({"date": attendance_date, "reason": "On Leave", "action": "Skip"})
