@@ -16,6 +16,7 @@ from frappe.utils import (
 	get_link_to_form,
 	get_time,
 	getdate,
+	now_datetime,
 	time_diff,
 )
 
@@ -312,17 +313,26 @@ class ShiftType(Document):
 			shift_details.actual_end if shift_details else get_datetime(self.last_sync_of_checkin)
 		)
 
-		# check if shift is found for 1 day before the last sync of checkin
-		# absentees are auto-marked 1 day after the shift to wait for any manual attendance records
-		prev_shift = get_employee_shift(employee, last_shift_time - timedelta(days=1), True, "reverse")
-		if prev_shift and prev_shift.shift_type.name == self.name:
-			end_date = (
-				min(prev_shift.start_datetime.date(), relieving_date)
-				if relieving_date
-				else prev_shift.start_datetime.date()
-			)
-		else:
+		# X-Sha (arahan HRD, 23 Des 2026): Absent tidak lagi menunggu 1 hari setelah shift.
+		# Shift yang baru selesai (sampai batas check-out = last_sync_of_checkin) langsung ikut dihitung,
+		# tapi tanggalnya baru boleh jadi Absent setelah lewat tengah malam, supaya HRD bisa melihat Alfa
+		# di H+1 pagi (proses per jam: Absent tanggal 22 muncul 23 jam 00.00-01.00).
+		# Lookup lama (1 hari sebelum last sync) tetap dipakai sebagai cadangan.
+		end_date = None
+		for waktu in (last_shift_time - timedelta(minutes=1), last_shift_time - timedelta(days=1)):
+			prev_shift = get_employee_shift(employee, waktu, True, "reverse")
+			if prev_shift and prev_shift.shift_type.name == self.name:
+				end_date = prev_shift.start_datetime.date()
+				break
+		if end_date is None:
 			# no shift found
+			return None, None
+
+		hari_ini = getdate(frappe.flags.current_datetime or now_datetime())
+		end_date = min(end_date, add_days(hari_ini, -1))
+		if relieving_date:
+			end_date = min(end_date, getdate(relieving_date))
+		if end_date < start_date:
 			return None, None
 		return start_date, end_date
 
