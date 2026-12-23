@@ -2,9 +2,10 @@
 
 Aturan (disepakati 25 Nov 2026):
 - Telat/pulang cepat dihitung dari jam masuk/pulang shift. Masih dalam toleransi shift = tidak ditawari.
-- Jam PJK = dibulatkan seperti lembur (jam penuh + 1 bila sisa >= 45 menit), minimal 1 jam.
+- Jam PJK = dibulatkan KE ATAS per jam penuh, minimal 1 jam; tidak ada PJK setengah jam (aturan HRD,
+  23 Des 2026): telat 50 menit = 1 jam, telat 1 jam 15 menit = 2 jam. Berlaku juga untuk pulang cepat.
 - Ditawari (pop-up) hanya bila saldo PJK cukup; saldo kurang = langsung tercatat telat/pulang cepat.
-- Setelah PJK N jam, jam masuk mundur / jam pulang maju N jam; lewat toleransi dari situ tetap tercatat.
+- Setelah PJK N jam, jam masuk mundur / jam pulang maju N jam (karena dibulatkan ke atas, tidak ada sisa telat).
 - Saldo dipotong saat check-in/out disimpan (Employee Checkin.pjk_jam) dan dikembalikan bila
   check-in itu dihapus/diubah jamnya, atau ternyata bukan check-in pertama / check-out terakhir.
 - Mode offline tidak menawarkan PJK.
@@ -57,7 +58,6 @@ def hitung_pjk(employee: str, log_type: str, waktu) -> dict | None:
 	None bila tidak ada yang perlu ditawarkan (tidak telat, di luar shift, saldo kurang, dst).
 	"""
 	from hrms.hr.doctype.shift_assignment.shift_assignment import get_actual_start_end_datetime_of_shift
-	from hrms.xsha.lembur import bulatkan_jam
 
 	if log_type not in ("IN", "OUT") or not _ada_field():
 		return None
@@ -102,7 +102,7 @@ def hitung_pjk(employee: str, log_type: str, waktu) -> dict | None:
 	if menit <= toleransi:
 		return None
 
-	jam = max(1, bulatkan_jam(menit))
+	jam = max(1, -(-menit // 60))  # dibulatkan ke atas per jam penuh
 	saldo = get_saldo(employee)
 	saldo_perdin = get_saldo_perdin(employee) if _ada_field_perdin() else 0
 	if flt(saldo + saldo_perdin, 1) < jam:
