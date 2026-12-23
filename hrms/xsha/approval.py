@@ -12,8 +12,8 @@ Alur (dokumen tetap Draft sampai HRD menyetujui):
     Pengajuan tanpa atasan langsung ke tahap HRD.
     Ganti shift cukup sampai atasan: persetujuan atasan langsung final (submit), tanpa tahap HRD
     (permintaan HRD, 21 Des 2026; lihat CUKUP_ATASAN).
-    Cuti/izin yang DIINPUT HRD untuk karyawan lain juga langsung ke tahap HRD (tanpa atasan):
-    HRD bisa langsung Submit (lihat input_hrd).
+    Cuti/izin dan koreksi absen yang DIINPUT HRD untuk karyawan lain juga langsung ke tahap HRD
+    (tanpa atasan): HRD bisa langsung Submit (lihat input_hrd).
 
 Koreksi absen tidak punya field status/approver bawaan, jadi memakai custom field
 custom_approval_status dan custom_approver (dibuat patch hrms.patches.xsha.add_attendance_request_approval_fields).
@@ -95,9 +95,14 @@ def _can_final_approve(doc, user) -> bool:
 	return atasan_final(doc.doctype, doc.employee) and _same_user(user, doc.get(cfg.approver))
 
 
+# Pengajuan yang DIINPUT HRD untuk karyawan lain langsung ke tahap HRD (tanpa atasan), jadi HRD
+# bisa langsung Submit. Koreksi absen ditambahkan atas permintaan HRD (Bu Hanifa), 23 Des 2026.
+INPUT_HRD_DOCTYPES = {"Leave Application", "Attendance Request"}
+
+
 def _input_hrd(doctype: str, owner: str | None, employee: str | None) -> bool:
-	"""Cuti/izin yang diinput HRD untuk karyawan lain: tanpa tahap atasan."""
-	if doctype != "Leave Application" or not owner or owner in ("Administrator", "Guest"):
+	"""Cuti/izin & koreksi absen yang diinput HRD untuk karyawan lain: tanpa tahap atasan."""
+	if doctype not in INPUT_HRD_DOCTYPES or not owner or owner in ("Administrator", "Guest"):
 		return False
 	return not _same_user(owner, _employee_user(employee)) and HRD_ROLE in frappe.get_roles(owner)
 
@@ -342,9 +347,9 @@ def pending_filters(doctype: str, user: str) -> list[dict]:
 
 
 def _pending_stage_ok(doctype: str, name: str, user: str, khusus_input_hrd: bool = False) -> bool:
-	"""Cuti/izin input HRD sudah di tahap HRD: jangan tampil di daftar atasan, tampil di daftar HRD.
+	"""Pengajuan input HRD sudah di tahap HRD: jangan tampil di daftar atasan, tampil di daftar HRD.
 	khusus_input_hrd=True: baris hanya boleh tampil kalau memang input HRD (daftar tambahan HRD)."""
-	if doctype != "Leave Application":
+	if doctype not in INPUT_HRD_DOCTYPES:
 		return not khusus_input_hrd
 	cfg = CONFIG[doctype]
 	d = frappe.db.get_value(doctype, name, ["owner", "employee", cfg.status], as_dict=True)
@@ -358,8 +363,8 @@ def get_pending_for_user(doctype: str, employee: str, fields: list, limit=None, 
 	user = frappe.session.user
 	rows, seen = [], set()
 	filters_list = [(f, False) for f in pending_filters(doctype, user)]
-	if doctype == "Leave Application" and is_hrd(user):
-		# cuti/izin input HRD yang masih Open tapi ada atasannya: sudah di tahap HRD
+	if doctype in INPUT_HRD_DOCTYPES and is_hrd(user):
+		# cuti/izin/koreksi absen input HRD yang masih Open tapi ada atasannya: sudah di tahap HRD
 		cfg = CONFIG[doctype]
 		filters_list.append(({"docstatus": 0, cfg.status: cfg.open, cfg.approver: ["is", "set"]}, True))
 	for filters, khusus_input_hrd in filters_list:
